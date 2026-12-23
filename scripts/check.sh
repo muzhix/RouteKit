@@ -21,18 +21,29 @@ info "设计护栏"
 bash "$ROOT/scripts/check-design-guardrails.sh"
 
 info "swift test"
-swift test -Xswiftc -warnings-as-errors
+prepare_swift_testing_flags
+if [[ ${#SWIFT_TESTING_FLAGS[@]} -gt 0 ]]; then
+  info "检测到 Command Line Tools，为 Swift Testing 注入框架搜索路径"
+fi
+swift test -Xswiftc -warnings-as-errors ${SWIFT_TESTING_FLAGS[@]+"${SWIFT_TESTING_FLAGS[@]}"}
 
-if command -v swift-format >/dev/null 2>&1; then
+SWIFT_FORMAT_BIN="$(find_optional_tool swift-format || true)"
+if [[ -n "$SWIFT_FORMAT_BIN" ]]; then
   info "可选: swift-format lint"
-  swift-format lint --recursive Sources Tests || warn "swift-format 报告了问题（非阻断）"
+  "$SWIFT_FORMAT_BIN" lint --strict --recursive Sources Tests Package.swift || warn "swift-format 报告了问题（非阻断）"
 else
   warn "未安装 swift-format，跳过可选格式检查"
 fi
 
-if command -v swiftlint >/dev/null 2>&1; then
+SWIFTLINT_BIN="$(find_optional_tool swiftlint || true)"
+if [[ -n "$SWIFTLINT_BIN" ]]; then
   info "可选: SwiftLint"
-  swiftlint --quiet || warn "SwiftLint 报告了问题（非阻断）"
+  SWIFTLINT_ENV=()
+  DEV_DIR="$(developer_dir)"
+  if [[ "$DEV_DIR" == *CommandLineTools* && -d "$DEV_DIR/usr/lib/sourcekitdInProc.framework" ]]; then
+    SWIFTLINT_ENV=(env "DYLD_FRAMEWORK_PATH=$DEV_DIR/usr/lib${DYLD_FRAMEWORK_PATH:+:$DYLD_FRAMEWORK_PATH}")
+  fi
+  "${SWIFTLINT_ENV[@]+"${SWIFTLINT_ENV[@]}"}" "$SWIFTLINT_BIN" --quiet || warn "SwiftLint 报告了问题（非阻断）"
 else
   warn "未安装 SwiftLint，跳过可选静态检查"
 fi

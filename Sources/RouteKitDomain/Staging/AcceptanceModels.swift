@@ -89,16 +89,18 @@ public enum ImportPreviewBuilder {
             if !localServiceSet.contains(route.spec.serviceName) {
                 missing.insert(route.spec.serviceName)
             }
-            let existing = localRoutes.first {
-                $0.spec.serviceName == mapped
-                    && $0.spec.network == route.spec.network
-                    && $0.spec.prefixLength == route.spec.prefixLength
-                    && $0.spec.gateway == route.spec.gateway
-            } ?? localRoutes.first {
-                $0.spec.serviceName == mapped
-                    && $0.spec.network == route.spec.network
-                    && $0.spec.prefixLength == route.spec.prefixLength
-            }
+            let existing =
+                localRoutes.first {
+                    $0.spec.serviceName == mapped
+                        && $0.spec.network == route.spec.network
+                        && $0.spec.prefixLength == route.spec.prefixLength
+                        && $0.spec.gateway == route.spec.gateway
+                }
+                ?? localRoutes.first {
+                    $0.spec.serviceName == mapped
+                        && $0.spec.network == route.spec.network
+                        && $0.spec.prefixLength == route.spec.prefixLength
+                }
             let kind: ImportRouteChangeKind
             if let existing {
                 if existing.spec.gateway == route.spec.gateway

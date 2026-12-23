@@ -1,6 +1,6 @@
-import SwiftUI
 import RouteKitCore
 import RouteKitDomain
+import SwiftUI
 
 struct SnapshotsView: View {
     @Bindable var model: AppModel
@@ -9,13 +9,16 @@ struct SnapshotsView: View {
 
     var body: some View {
         HSplitView {
-            List(model.snapshots, selection: Binding(
-                get: { selected?.snapshotId },
-                set: { id in
-                    selected = model.snapshots.first { $0.snapshotId == id }
-                    Task { await loadCompare() }
-                }
-            )) { snap in
+            List(
+                model.snapshots,
+                selection: Binding(
+                    get: { selected?.snapshotId },
+                    set: { id in
+                        selected = model.snapshots.first { $0.snapshotId == id }
+                        Task { await loadCompare() }
+                    }
+                )
+            ) { snap in
                 VStack(alignment: .leading) {
                     Text(snap.serviceName).font(.headline)
                     Text(snap.createdAt).font(.caption)
@@ -40,7 +43,9 @@ struct SnapshotsView: View {
                         Text("差异").font(.headline)
                         if !diff.added.isEmpty { Text("当前多出 \(format(diff.added))").font(RouteKitTypography.mono) }
                         if !diff.removed.isEmpty { Text("当前缺少 \(format(diff.removed))").font(RouteKitTypography.mono) }
-                        if !diff.modified.isEmpty { Text("网关变化 \(format(diff.modified))").font(RouteKitTypography.mono) }
+                        if !diff.modified.isEmpty {
+                            Text("网关变化 \(format(diff.modified))").font(RouteKitTypography.mono)
+                        }
                     } else if compare != nil {
                         Text("当前系统路由与快照写前集合一致")
                     }
@@ -53,7 +58,9 @@ struct SnapshotsView: View {
                     VStack(alignment: .leading) {
                         Text("\(entry.timestamp) \(entry.operation) \(entry.outcome.rawValue)")
                         if let service = entry.serviceName { Text(service).font(.caption) }
-                        if let err = entry.errorSummary { Text(err).font(.caption).foregroundStyle(RouteKitColor.orphanedService) }
+                        if let err = entry.errorSummary {
+                            Text(err).font(.caption).foregroundStyle(RouteKitColor.orphanedService)
+                        }
                     }
                 }
             }

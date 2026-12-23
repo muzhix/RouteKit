@@ -1,6 +1,6 @@
-import SwiftUI
 import RouteKitCore
 import RouteKitDomain
+import SwiftUI
 
 struct DiagnosticsView: View {
     @Bindable var model: AppModel
@@ -48,7 +48,9 @@ struct DiagnosticsView: View {
                 if let probe = result.probe {
                     Text(probe.summary)
                     if probe.received == 0 && result.status == "matched" {
-                        Text("路由已匹配至 \(result.serviceName ?? "-") (\(result.interfaceName ?? "-"))，但目标无 ICMP 响应（可能禁 ping 或受防火墙限制）")
+                        Text(
+                            "路由已匹配至 \(result.serviceName ?? "-") (\(result.interfaceName ?? "-"))，但目标无 ICMP 响应（可能禁 ping 或受防火墙限制）"
+                        )
                     }
                 }
             }
@@ -69,7 +71,8 @@ struct DiagnosticsView: View {
     }
 
     private func select(_ ip: IPv4Address, result: RouteDiagnosticResult) async {
-        model.diagnostic = await model.facade?.lookupSelected(ip: ip, raw: result.rawInput, resolved: result.resolvedIPv4s)
+        model.diagnostic = await model.facade?.lookupSelected(
+            ip: ip, raw: result.rawInput, resolved: result.resolvedIPv4s)
     }
 
     private func probe() async {

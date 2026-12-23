@@ -1,6 +1,6 @@
-import SwiftUI
 import RouteKitCore
 import RouteKitDomain
+import SwiftUI
 
 @main
 struct RouteKitAppMain: App {
@@ -21,17 +21,17 @@ struct RouteKitAppMain: App {
                 }
         }
         #if DEBUG
-        MenuBarExtra(isInserted: $model.showMenuBar) {
-            MenuBarPanel(model: model)
-        } label: {
-            Image(systemName: "point.3.connected.trianglepath.dotted")
-        }
+            MenuBarExtra(isInserted: $model.showMenuBar) {
+                MenuBarPanel(model: model)
+            } label: {
+                Image(systemName: "point.3.connected.trianglepath.dotted")
+            }
         #else
-        MenuBarExtra(isInserted: $model.showMenuBar) {
-            MenuBarPanel(model: model)
-        } label: {
-            Image(systemName: "point.3.connected.trianglepath.dotted")
-        }
+            MenuBarExtra(isInserted: $model.showMenuBar) {
+                MenuBarPanel(model: model)
+            } label: {
+                Image(systemName: "point.3.connected.trianglepath.dotted")
+            }
         #endif
     }
 

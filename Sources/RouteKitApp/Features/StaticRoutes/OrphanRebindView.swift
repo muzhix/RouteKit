@@ -1,5 +1,5 @@
-import SwiftUI
 import RouteKitDomain
+import SwiftUI
 
 struct OrphanRebindView: View {
     @Bindable var model: AppModel

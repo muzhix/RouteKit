@@ -13,7 +13,8 @@ public actor FileLocalStore: LocalStorePort {
         } else if let override = ProcessInfo.processInfo.environment["ROUTEKIT_DATA_DIR"], !override.isEmpty {
             self.root = URL(fileURLWithPath: override, isDirectory: true)
         } else {
-            let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            let base =
+                FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
                 ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support")
             self.root = base.appendingPathComponent("RouteKit", isDirectory: true)
         }
@@ -140,7 +141,8 @@ public actor FileLocalStore: LocalStorePort {
         let decoder = JSONDecoder()
         var entries: [AuditEntry] = []
         for line in text.split(whereSeparator: \.isNewline) {
-            if let data = String(line).data(using: .utf8), let entry = try? decoder.decode(AuditEntry.self, from: data) {
+            if let data = String(line).data(using: .utf8), let entry = try? decoder.decode(AuditEntry.self, from: data)
+            {
                 entries.append(entry)
             }
         }
@@ -175,10 +177,12 @@ public actor FileLocalStore: LocalStorePort {
 
     private func latestCorruptedBackupPath() -> String? {
         let backupDir = root.appendingPathComponent("backups", isDirectory: true)
-        guard let files = try? FileManager.default.contentsOfDirectory(at: backupDir, includingPropertiesForKeys: nil) else {
+        guard let files = try? FileManager.default.contentsOfDirectory(at: backupDir, includingPropertiesForKeys: nil)
+        else {
             return nil
         }
-        return files
+        return
+            files
             .filter { $0.lastPathComponent.hasPrefix("config.corrupted.") }
             .sorted { $0.lastPathComponent > $1.lastPathComponent }
             .first?

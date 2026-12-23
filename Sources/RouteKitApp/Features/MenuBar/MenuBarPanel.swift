@@ -1,5 +1,5 @@
-import SwiftUI
 import RouteKitDomain
+import SwiftUI
 
 struct MenuBarPanel: View {
     @Bindable var model: AppModel

@@ -17,7 +17,8 @@ public enum PingParser {
                     sent = Int(first.split(separator: " ").first ?? "0") ?? 0
                 }
                 if parts.count >= 2 {
-                    received = Int(parts[1].trimmingCharacters(in: .whitespaces).split(separator: " ").first ?? "0") ?? 0
+                    received =
+                        Int(parts[1].trimmingCharacters(in: .whitespaces).split(separator: " ").first ?? "0") ?? 0
                 }
             }
             if line.contains("round-trip") || line.contains("round-trip min/avg/max") {

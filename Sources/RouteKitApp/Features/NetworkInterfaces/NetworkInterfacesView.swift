@@ -1,5 +1,5 @@
-import SwiftUI
 import RouteKitDomain
+import SwiftUI
 
 struct NetworkInterfacesView: View {
     @Bindable var model: AppModel
@@ -18,8 +18,10 @@ struct NetworkInterfacesView: View {
                 }
                 Text("\(service.hardwarePort) · \(service.deviceName)")
                     .foregroundStyle(.secondary)
-                Text("IP \(service.interfaceSnapshot.ipv4Address?.dotted ?? "无")  网关 \(service.interfaceSnapshot.routerGateway?.dotted ?? "无")")
-                    .font(RouteKitTypography.mono)
+                Text(
+                    "IP \(service.interfaceSnapshot.ipv4Address?.dotted ?? "无")  网关 \(service.interfaceSnapshot.routerGateway?.dotted ?? "无")"
+                )
+                .font(RouteKitTypography.mono)
                 Text("连接态 \(service.interfaceSnapshot.linkStatus.rawValue) · 永久路由 \(service.persistentRouteCount)")
                     .font(.caption)
             }

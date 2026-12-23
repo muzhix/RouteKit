@@ -22,7 +22,9 @@ public struct PendingChangeSet: Sendable, Equatable {
 
     public var involvedServices: [String] { Array(desiredEnabledByService.keys).sorted() }
 
-    public mutating func stage(service: String, desired: [SystemPersistentRoute], baseline: [SystemPersistentRoute], routes: [ManagedRoute]) {
+    public mutating func stage(
+        service: String, desired: [SystemPersistentRoute], baseline: [SystemPersistentRoute], routes: [ManagedRoute]
+    ) {
         if baselineByService[service] == nil {
             baselineByService[service] = baseline
         }
@@ -55,7 +57,10 @@ public struct ExternalDriftDiff: Sendable, Equatable {
     public var removed: [SystemPersistentRoute]
     public var modified: [SystemPersistentRoute]
 
-    public init(serviceName: String, added: [SystemPersistentRoute], removed: [SystemPersistentRoute], modified: [SystemPersistentRoute]) {
+    public init(
+        serviceName: String, added: [SystemPersistentRoute], removed: [SystemPersistentRoute],
+        modified: [SystemPersistentRoute]
+    ) {
         self.serviceName = serviceName
         self.added = added
         self.removed = removed
@@ -64,7 +69,9 @@ public struct ExternalDriftDiff: Sendable, Equatable {
 }
 
 public enum DriftDetector {
-    public static func diff(baseline: [SystemPersistentRoute], current: [SystemPersistentRoute], serviceName: String) -> ExternalDriftDiff? {
+    public static func diff(baseline: [SystemPersistentRoute], current: [SystemPersistentRoute], serviceName: String)
+        -> ExternalDriftDiff?
+    {
         func key(_ r: SystemPersistentRoute) -> String { "\(r.network.dotted)/\(r.prefixLength)" }
         let baseMap = Dictionary(uniqueKeysWithValues: baseline.map { (key($0), $0) })
         let curMap = Dictionary(uniqueKeysWithValues: current.map { (key($0), $0) })

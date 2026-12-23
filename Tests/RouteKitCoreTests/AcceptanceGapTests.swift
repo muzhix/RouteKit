@@ -1,8 +1,9 @@
 import Foundation
-import Testing
-@testable import RouteKitCore
 import RouteKitDomain
 import RouteKitStorage
+import Testing
+
+@testable import RouteKitCore
 
 struct AcceptanceGapTests {
     @Test func corruptedConfigOffersTwoRecoveryActions() async throws {
@@ -104,7 +105,7 @@ struct AcceptanceGapTests {
                     desiredEnabled: true,
                     createdAt: "t",
                     updatedAt: "t"
-                ),
+                )
             ]
         )
         let unresolved = await facade.previewImport(bundle, serviceMap: [:])
@@ -159,9 +160,14 @@ struct AcceptanceGapTests {
 
     @Test func kernelFilterKeywordOriginAndNoise() {
         let entries = [
-            KernelRouteEntry(destination: "172.18.0.0/16", gateway: "10.0.10.254", interfaceName: "en12", serviceName: "DL-DOCK", flags: ["U", "G", "S"], origin: .staticManaged),
-            KernelRouteEntry(destination: "224.0.0.0/4", gateway: "link#5", interfaceName: "en0", flags: ["U", "m"], origin: .direct),
-            KernelRouteEntry(destination: "default", gateway: "192.0.2.1", interfaceName: "en0", serviceName: "Wi-Fi", flags: ["U", "G"], origin: .systemDefault),
+            KernelRouteEntry(
+                destination: "172.18.0.0/16", gateway: "10.0.10.254", interfaceName: "en12", serviceName: "DL-DOCK",
+                flags: ["U", "G", "S"], origin: .staticManaged),
+            KernelRouteEntry(
+                destination: "224.0.0.0/4", gateway: "link#5", interfaceName: "en0", flags: ["U", "m"], origin: .direct),
+            KernelRouteEntry(
+                destination: "default", gateway: "192.0.2.1", interfaceName: "en0", serviceName: "Wi-Fi",
+                flags: ["U", "G"], origin: .systemDefault),
         ]
         let filtered = KernelRouteFilter(keyword: "172.18", origin: .staticManaged, hideNoise: true).apply(entries)
         #expect(filtered.count == 1)
@@ -252,7 +258,8 @@ struct AcceptanceGapTests {
     }
 
     @Test func corruptedConfigStaysPendingAcrossReload() async throws {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("rk-recover-reload-\(UUID().uuidString)")
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "rk-recover-reload-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         try Data("{broken".utf8).write(to: root.appendingPathComponent("config.json"))
         let store = FileLocalStore(rootDirectory: root)
@@ -417,14 +424,16 @@ struct AcceptanceGapTests {
                     network: try IPv4Address("10.99.0.0"),
                     subnetMask: try IPv4Address("255.255.0.0"),
                     gateway: try IPv4Address("10.0.10.9")
-                ),
+                )
             ]
         )
         let report = await facade.applyPendingChanges()
         #expect(report.preflightFailed)
-        #expect(report.drift.contains { diff in
-            diff.serviceName == "DL-DOCK" && diff.added.contains { $0.network.dotted == "10.99.0.0" && $0.gateway.dotted == "10.0.10.9" }
-        })
+        #expect(
+            report.drift.contains { diff in
+                diff.serviceName == "DL-DOCK"
+                    && diff.added.contains { $0.network.dotted == "10.99.0.0" && $0.gateway.dotted == "10.0.10.9" }
+            })
         #expect(await privilege.callCount == 0)
     }
 
@@ -453,7 +462,7 @@ struct AcceptanceGapTests {
                     desiredEnabled: true,
                     createdAt: "t",
                     updatedAt: "t"
-                ),
+                )
             ]
         )
         let preview = await facade.previewImport(bundle, serviceMap: [:], skippedServices: ["OLD-DOCK"])

@@ -1,7 +1,7 @@
 import AppKit
-import SwiftUI
 import RouteKitCore
 import RouteKitDomain
+import SwiftUI
 
 struct ImportExportView: View {
     @Bindable var model: AppModel
@@ -23,29 +23,34 @@ struct ImportExportView: View {
                     Text("缺失服务必须映射到本机已有服务：")
                     ForEach(preview.missingServices, id: \.self) { name in
                         HStack {
-                            Picker(name, selection: Binding(
-                                get: { mapping[name] ?? "" },
-                                set: {
-                                    mapping[name] = $0
-                                    skipped.remove(name)
-                                    refreshPreview()
-                                }
-                            )) {
+                            Picker(
+                                name,
+                                selection: Binding(
+                                    get: { mapping[name] ?? "" },
+                                    set: {
+                                        mapping[name] = $0
+                                        skipped.remove(name)
+                                        refreshPreview()
+                                    }
+                                )
+                            ) {
                                 Text("请选择").tag("")
                                 ForEach(model.services) { Text($0.serviceName).tag($0.serviceName) }
                             }
-                            Toggle("跳过", isOn: Binding(
-                                get: { skipped.contains(name) },
-                                set: { on in
-                                    if on {
-                                        skipped.insert(name)
-                                        mapping[name] = nil
-                                    } else {
-                                        skipped.remove(name)
+                            Toggle(
+                                "跳过",
+                                isOn: Binding(
+                                    get: { skipped.contains(name) },
+                                    set: { on in
+                                        if on {
+                                            skipped.insert(name)
+                                            mapping[name] = nil
+                                        } else {
+                                            skipped.remove(name)
+                                        }
+                                        refreshPreview()
                                     }
-                                    refreshPreview()
-                                }
-                            ))
+                                ))
                         }
                     }
                 }
@@ -78,8 +83,10 @@ struct ImportExportView: View {
                 Text("无").foregroundStyle(.secondary)
             } else {
                 ForEach(rows) { row in
-                    Text("\(row.incoming.name) \(row.incoming.spec.network.dotted)/\(row.incoming.spec.prefixLength) 网关 \(row.incoming.spec.gateway.dotted) → \(row.mappedServiceName)\(row.missingService ? "（待映射）" : "")")
-                        .font(RouteKitTypography.mono)
+                    Text(
+                        "\(row.incoming.name) \(row.incoming.spec.network.dotted)/\(row.incoming.spec.prefixLength) 网关 \(row.incoming.spec.gateway.dotted) → \(row.mappedServiceName)\(row.missingService ? "（待映射）" : "")"
+                    )
+                    .font(RouteKitTypography.mono)
                 }
             }
         }
@@ -105,7 +112,7 @@ struct ImportExportView: View {
         panel.allowedContentTypes = [.json]
         panel.allowsMultipleSelection = false
         if panel.runModal() == .OK, let url = panel.url, let data = try? Data(contentsOf: url),
-           let decoded = try? JSONDecoder().decode(ExportBundle.self, from: data)
+            let decoded = try? JSONDecoder().decode(ExportBundle.self, from: data)
         {
             bundle = decoded
             mapping = [:]

@@ -1,8 +1,9 @@
 import Foundation
-import Testing
-@testable import RouteKitCore
 import RouteKitDomain
 import RouteKitStorage
+import Testing
+
+@testable import RouteKitCore
 
 struct M3DiagnosticsTests {
     @Test func domainMultiIPAndIPv6Only() async throws {

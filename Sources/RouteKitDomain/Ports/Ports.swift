@@ -88,7 +88,8 @@ public struct BatchPrivilegeResult: Hashable, Sendable, Equatable {
 }
 
 public protocol PrivilegeExecutor: Sendable {
-    func setPersistentRoutesBatch(plans: [ServiceWritePlan], allowedServices: Set<String>) async throws -> BatchPrivilegeResult
+    func setPersistentRoutesBatch(plans: [ServiceWritePlan], allowedServices: Set<String>) async throws
+        -> BatchPrivilegeResult
 }
 
 public protocol LocalStorePort: Sendable {

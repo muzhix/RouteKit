@@ -1,8 +1,9 @@
 import Foundation
-import Testing
-@testable import RouteKitCore
 import RouteKitDomain
 import RouteKitStorage
+import Testing
+
+@testable import RouteKitCore
 
 struct CoordinatorTests {
     @Test func applyAndDriftAndPartialFailure() async throws {
@@ -57,7 +58,7 @@ struct CoordinatorTests {
                     network: try IPv4Address("10.99.0.0"),
                     subnetMask: try IPv4Address("255.255.0.0"),
                     gateway: try IPv4Address("10.0.10.254")
-                ),
+                )
             ]
         )
         let drifted = await facade.applyPendingChanges()

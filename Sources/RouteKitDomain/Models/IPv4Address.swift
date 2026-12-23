@@ -93,7 +93,9 @@ public struct CIDRBlock: Hashable, Sendable, Codable, CustomStringConvertible {
         return (network.rawValue & minMask) == (other.network.rawValue & minMask)
     }
 
-    public static func normalize(address: IPv4Address, prefixLength: UInt8) throws -> (block: CIDRBlock, hadHostBits: Bool) {
+    public static func normalize(address: IPv4Address, prefixLength: UInt8) throws -> (
+        block: CIDRBlock, hadHostBits: Bool
+    ) {
         let mask = Self.mask(prefixLength: prefixLength)
         let networkRaw = address.rawValue & mask
         let hadHostBits = (address.rawValue & ~mask) != 0

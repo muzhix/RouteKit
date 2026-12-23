@@ -42,7 +42,8 @@ public struct KernelRouteEntry: Hashable, Sendable, Codable, Equatable, Identifi
     }
 
     public var isNoise: Bool {
-        flags.contains("b") || flags.contains("m") || destination.hasPrefix("224.") || destination.hasPrefix("255.255.255.255")
+        flags.contains("b") || flags.contains("m") || destination.hasPrefix("224.")
+            || destination.hasPrefix("255.255.255.255")
     }
 }
 

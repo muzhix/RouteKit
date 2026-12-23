@@ -72,3 +72,9 @@ M0 只保留可编译主框架与占位视图。M1 起按蓝图 §13 补齐对�
 8. **其余阶段缺口**：静态路由修改 / 删除；已禁用路由编辑即时落盘；跨 2 服务 4 条变更单次授权；漂移精确差异；探测可取消；菜单栏在有暂存时引导回主窗口待应用预览。
 
 对应测试见 `Tests/RouteKitCoreTests/AcceptanceGapTests.swift`，原有阶段测试保留。
+
+## D12. CLT 下 Swift Testing 搜索路径
+
+- **背景**：落地文档要求仅安装 Command Line Tools 即可跑通 `./scripts/check.sh`。本机 `xcode-select -p` 为 `/Library/Developer/CommandLineTools`，Swift 6.2。
+- **实机**：`swift test` 报 `no such module 'Testing'`。CLT 的 `Testing.framework` 位于 `Library/Developer/Frameworks`，SwiftPM 未把它加入测试编译搜索路径。补上 `-F` 后，凡同时 `import Foundation` 与 `import Testing` 的文件继续报 `no such module '_Testing_Foundation'`。当前 CLT 包（`com.apple.pkg.CLTools_Executables` 26.0）只安装了该 overlay 的二进制，没有 Swift 模块。
+- **决策**：`./scripts/check.sh` 在检测到 CLT 时为 `swift test` 注入框架搜索路径与 rpath；若 `_Testing_Foundation` 模块缺失，则在 `.build/routekit-clt-testing` 生成仅用于编译的 overlay 模块（重新导出 `Testing` 与 `Foundation`），保持跨模块 overlay 开启。现有测试不依赖该 overlay 的 Foundation 附件能力。Xcode 工具链保持原命令，不注入 CLT 路径。`swift-format` 优先从当前工具链查找，避免 CLT 已安装但未进入 `PATH` 时误报未安装。

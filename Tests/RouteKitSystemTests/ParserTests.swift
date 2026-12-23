@@ -1,7 +1,8 @@
 import Foundation
-import Testing
-@testable import RouteKitSystem
 import RouteKitDomain
+import Testing
+
+@testable import RouteKitSystem
 
 enum Fixture {
     static func load(_ name: String) throws -> String {
@@ -55,23 +56,31 @@ struct ParserTests {
     }
 
     @Test func emptyAndMalformedRoutes() throws {
-        switch NetworkSetupParser.parseAdditionalRoutes(try Fixture.load("getadditionalroutes.empty.txt"), exitCode: 0) {
+        switch NetworkSetupParser.parseAdditionalRoutes(try Fixture.load("getadditionalroutes.empty.txt"), exitCode: 0)
+        {
         case .success(let routes): #expect(routes.isEmpty)
         case .parseFailure: Issue.record("empty")
         }
-        switch NetworkSetupParser.parseAdditionalRoutes(try Fixture.load("getadditionalroutes.empty-legacy.txt"), exitCode: 0) {
+        switch NetworkSetupParser.parseAdditionalRoutes(
+            try Fixture.load("getadditionalroutes.empty-legacy.txt"), exitCode: 0)
+        {
         case .success(let routes): #expect(routes.isEmpty)
         case .parseFailure: Issue.record("legacy empty")
         }
-        switch NetworkSetupParser.parseAdditionalRoutes(try Fixture.load("getadditionalroutes.malformed.txt"), exitCode: 0) {
+        switch NetworkSetupParser.parseAdditionalRoutes(
+            try Fixture.load("getadditionalroutes.malformed.txt"), exitCode: 0)
+        {
         case .success: Issue.record("malformed must fail closed")
         case .parseFailure: break
         }
-        switch NetworkSetupParser.parseAdditionalRoutes(try Fixture.load("getadditionalroutes.invalid-service.txt"), exitCode: 4) {
+        switch NetworkSetupParser.parseAdditionalRoutes(
+            try Fixture.load("getadditionalroutes.invalid-service.txt"), exitCode: 4)
+        {
         case .success: Issue.record("nonzero must fail")
         case .parseFailure: break
         }
-        switch NetworkSetupParser.parseAdditionalRoutes(try Fixture.load("getadditionalroutes.multi.txt"), exitCode: 0) {
+        switch NetworkSetupParser.parseAdditionalRoutes(try Fixture.load("getadditionalroutes.multi.txt"), exitCode: 0)
+        {
         case .success(let routes): #expect(routes.count == 2)
         case .parseFailure: Issue.record("multi")
         }

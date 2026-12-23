@@ -1,6 +1,6 @@
-import SwiftUI
 import RouteKitCore
 import RouteKitDomain
+import SwiftUI
 
 struct StaticRoutesView: View {
     @Bindable var model: AppModel
@@ -47,8 +47,13 @@ struct StaticRoutesView: View {
                     TableColumn("状态") { row in RouteStatusBadge(status: row.status) }
                     TableColumn("操作") { row in
                         HStack {
-                            if row.status == .unmanagedDiscovered || row.status == .disabled || row.status == .active || row.status == .configuredInactive {
-                                Button(row.managed?.desiredEnabled == true || row.status == .unmanagedDiscovered ? "禁用" : "启用") {
+                            if row.status == .unmanagedDiscovered || row.status == .disabled || row.status == .active
+                                || row.status == .configuredInactive
+                            {
+                                Button(
+                                    row.managed?.desiredEnabled == true || row.status == .unmanagedDiscovered
+                                        ? "禁用" : "启用"
+                                ) {
                                     Task { await toggle(row) }
                                 }
                             }
@@ -147,7 +152,8 @@ struct StaticRoutesView: View {
                 }
             }
             .onChange(of: draft.serviceName) { _, newValue in
-                if let gw = model.services.first(where: { $0.serviceName == newValue })?.interfaceSnapshot.routerGateway {
+                if let gw = model.services.first(where: { $0.serviceName == newValue })?.interfaceSnapshot.routerGateway
+                {
                     draft.gateway = gw.dotted
                 }
             }

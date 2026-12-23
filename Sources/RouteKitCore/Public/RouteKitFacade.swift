@@ -156,7 +156,8 @@ public actor RouteKitFacade {
             }
             systemRoutes = map
             let rawKernel = try await reader.getKernelRoutes()
-            let primary = rawKernel.first(where: { $0.destination == "default" || $0.destination.hasPrefix("0.0.0.0") })?.interfaceName
+            let primary = rawKernel.first(where: { $0.destination == "default" || $0.destination.hasPrefix("0.0.0.0") }
+            )?.interfaceName
             kernelRoutes = rawKernel.map {
                 RouteOriginClassifier.classify(
                     entry: $0,
@@ -238,7 +239,7 @@ public actor RouteKitFacade {
             return
         }
         if let discovered = reconciledRoutes().first(where: { $0.id == routeId && $0.status == .unmanagedDiscovered }),
-           let sys = discovered.systemRoute
+            let sys = discovered.systemRoute
         {
             let adopted = ManagedRoute(
                 id: ids.next(prefix: "rt_"),
@@ -269,7 +270,7 @@ public actor RouteKitFacade {
         }
         // implicit adopt discovered
         if let discovered = reconciledRoutes().first(where: { $0.id == routeId && $0.status == .unmanagedDiscovered }),
-           let sys = discovered.systemRoute
+            let sys = discovered.systemRoute
         {
             let adopted = ManagedRoute(
                 id: ids.next(prefix: "rt_"),
@@ -420,17 +421,23 @@ public actor RouteKitFacade {
             let dns = try await reader.resolveHostIPv4(trimmed)
             switch dns.status {
             case .ipv6Only:
-                return RouteDiagnosticResult(rawInput: trimmed, inputType: "domain", status: "ipv6_only", message: "仅解析到 IPv6 或域名解析失败，当前版本仅支持 IPv4 路由诊断")
+                return RouteDiagnosticResult(
+                    rawInput: trimmed, inputType: "domain", status: "ipv6_only",
+                    message: "仅解析到 IPv6 或域名解析失败，当前版本仅支持 IPv4 路由诊断")
             case .failed:
-                return RouteDiagnosticResult(rawInput: trimmed, inputType: "domain", status: "dns_failed", message: "仅解析到 IPv6 或域名解析失败，当前版本仅支持 IPv4 路由诊断")
+                return RouteDiagnosticResult(
+                    rawInput: trimmed, inputType: "domain", status: "dns_failed",
+                    message: "仅解析到 IPv6 或域名解析失败，当前版本仅支持 IPv4 路由诊断")
             case .resolved:
                 guard let first = dns.ipv4s.first else {
-                    return RouteDiagnosticResult(rawInput: trimmed, inputType: "domain", status: "dns_failed", message: "域名解析失败")
+                    return RouteDiagnosticResult(
+                        rawInput: trimmed, inputType: "domain", status: "dns_failed", message: "域名解析失败")
                 }
                 return await lookup(ip: first, raw: trimmed, type: "domain", resolved: dns.ipv4s)
             }
         } catch {
-            return RouteDiagnosticResult(rawInput: trimmed, inputType: "domain", status: "dns_failed", message: "域名解析失败")
+            return RouteDiagnosticResult(
+                rawInput: trimmed, inputType: "domain", status: "dns_failed", message: "域名解析失败")
         }
     }
 
@@ -487,17 +494,18 @@ public actor RouteKitFacade {
         let removing = config.routes.filter { ids.contains($0.id) }
         config.routes.removeAll { ids.contains($0.id) }
         for route in removing where route.desiredEnabled {
-            try stageSystemChange(upserting: ManagedRoute(
-                id: route.id,
-                name: route.name,
-                spec: route.spec,
-                desiredEnabled: false,
-                groupId: route.groupId,
-                note: route.note,
-                origin: route.origin,
-                createdAt: route.createdAt,
-                updatedAt: clock.nowISO8601()
-            ))
+            try stageSystemChange(
+                upserting: ManagedRoute(
+                    id: route.id,
+                    name: route.name,
+                    spec: route.spec,
+                    desiredEnabled: false,
+                    groupId: route.groupId,
+                    note: route.note,
+                    origin: route.origin,
+                    createdAt: route.createdAt,
+                    updatedAt: clock.nowISO8601()
+                ))
             config.routes.removeAll { $0.id == route.id }
         }
         try await store.saveConfig(config)
@@ -557,7 +565,9 @@ public actor RouteKitFacade {
 
     // MARK: - internals
 
-    private func lookup(ip: IPv4Address, raw: String, type: String, resolved: [IPv4Address]) async -> RouteDiagnosticResult {
+    private func lookup(ip: IPv4Address, raw: String, type: String, resolved: [IPv4Address]) async
+        -> RouteDiagnosticResult
+    {
         do {
             let rawLookup = try await reader.lookupRoute(ip)
             if rawLookup.unreachable {
@@ -593,7 +603,8 @@ public actor RouteKitFacade {
                 message: ip.isProxyFakeIP ? "疑似命中代理 Fake-IP，流量由代理虚拟网卡接管" : nil
             )
         } catch {
-            return RouteDiagnosticResult(rawInput: raw, inputType: type, selectedIPv4: ip, status: "error", message: String(describing: error))
+            return RouteDiagnosticResult(
+                rawInput: raw, inputType: type, selectedIPv4: ip, status: "error", message: String(describing: error))
         }
     }
 
@@ -616,7 +627,9 @@ public actor RouteKitFacade {
             .map(\.spec.persistentTriple)
     }
 
-    private func apply(plansFrom pendingSet: PendingChangeSet, trigger: SnapshotTrigger = .apply) async -> MultiServiceApplyReport {
+    private func apply(plansFrom pendingSet: PendingChangeSet, trigger: SnapshotTrigger = .apply) async
+        -> MultiServiceApplyReport
+    {
         if transactionActive {
             return MultiServiceApplyReport(preflightFailed: true, error: .transactionBusy)
         }
@@ -634,11 +647,15 @@ public actor RouteKitFacade {
                     drift.append(diff)
                 }
             } catch {
-                return MultiServiceApplyReport(preflightFailed: true, error: error as? RouteKitError ?? .parseAdditionalRoutesUnexpected(snippet: String(describing: error)))
+                return MultiServiceApplyReport(
+                    preflightFailed: true,
+                    error: error as? RouteKitError
+                        ?? .parseAdditionalRoutesUnexpected(snippet: String(describing: error)))
             }
         }
         if !drift.isEmpty {
-            return MultiServiceApplyReport(preflightFailed: true, drift: drift, error: .externalDrift(services: drift.map(\.serviceName)))
+            return MultiServiceApplyReport(
+                preflightFailed: true, drift: drift, error: .externalDrift(services: drift.map(\.serviceName)))
         }
 
         var snapshotIds: [String: String] = [:]
@@ -659,7 +676,8 @@ public actor RouteKitFacade {
                 try await store.writeSnapshot(snapshot)
                 snapshotIds[service] = snapshot.snapshotId
             } catch {
-                return MultiServiceApplyReport(preflightFailed: true, error: .snapshotWriteFailed(String(describing: error)))
+                return MultiServiceApplyReport(
+                    preflightFailed: true, error: .snapshotWriteFailed(String(describing: error)))
             }
         }
 
@@ -704,7 +722,10 @@ public actor RouteKitFacade {
                     message = "读后校验读取失败"
                 }
             }
-            reports.append(ApplyServiceReport(serviceName: plan.serviceName, succeeded: ok, snapshotId: snapshotIds[plan.serviceName], message: message))
+            reports.append(
+                ApplyServiceReport(
+                    serviceName: plan.serviceName, succeeded: ok, snapshotId: snapshotIds[plan.serviceName],
+                    message: message))
             try? await store.appendAudit(
                 AuditEntry(
                     auditId: ids.next(prefix: "aud_"),

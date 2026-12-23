@@ -31,3 +31,118 @@ require_cmd() {
 repo_root() {
   printf '%s\n' "$ROOT_DIR"
 }
+
+developer_dir() {
+  if [[ -n "${DEVELOPER_DIR:-}" ]]; then
+    printf '%s\n' "$DEVELOPER_DIR"
+    return 0
+  fi
+  xcode-select -p 2>/dev/null || true
+}
+
+# 在 PATH、xcrun 与当前工具链目录中查找可选开发工具。
+find_optional_tool() {
+  local name="$1"
+  local found=""
+  local dev_dir=""
+  if found="$(command -v "$name" 2>/dev/null)"; then
+    printf '%s\n' "$found"
+    return 0
+  fi
+  if command -v xcrun >/dev/null 2>&1; then
+    found="$(xcrun --find "$name" 2>/dev/null || true)"
+    if [[ -n "$found" && -x "$found" ]]; then
+      printf '%s\n' "$found"
+      return 0
+    fi
+  fi
+  dev_dir="$(developer_dir)"
+  if [[ -n "$dev_dir" && -x "$dev_dir/usr/bin/$name" ]]; then
+    printf '%s\n' "$dev_dir/usr/bin/$name"
+    return 0
+  fi
+  if [[ -n "$dev_dir" && -x "$dev_dir/Toolchains/XcodeDefault.xctoolchain/usr/bin/$name" ]]; then
+    printf '%s\n' "$dev_dir/Toolchains/XcodeDefault.xctoolchain/usr/bin/$name"
+    return 0
+  fi
+  if [[ -x "$HOME/.local/bin/$name" ]]; then
+    printf '%s\n' "$HOME/.local/bin/$name"
+    return 0
+  fi
+  if [[ -x "/opt/homebrew/bin/$name" ]]; then
+    printf '%s\n' "/opt/homebrew/bin/$name"
+    return 0
+  fi
+  return 1
+}
+
+# 部分 CLT 只安装了 _Testing_Foundation 二进制，Modules 符号链接是悬空的。
+# 在 .build 下生成仅用于编译的 overlay 模块，重新导出 Testing 与 Foundation。
+ensure_clt_testing_foundation_overlay() {
+  local frameworks="$1"
+  local stub_root stub_fw module_dir module_path arch src
+  stub_root="$ROOT_DIR/.build/routekit-clt-testing"
+  stub_fw="$stub_root/_Testing_Foundation.framework"
+  arch="$(uname -m)"
+  case "$arch" in
+    arm64|x86_64) ;;
+    *) arch="arm64" ;;
+  esac
+  module_dir="$stub_fw/Modules/_Testing_Foundation.swiftmodule"
+  module_path="$module_dir/${arch}-apple-macos.swiftmodule"
+  mkdir -p "$module_dir" "$stub_fw/Versions/A"
+  if [[ -e "$frameworks/_Testing_Foundation.framework/_Testing_Foundation" && ! -e "$stub_fw/_Testing_Foundation" ]]; then
+    ln -s "$frameworks/_Testing_Foundation.framework/_Testing_Foundation" "$stub_fw/_Testing_Foundation"
+  fi
+  if [[ -f "$module_path" ]]; then
+    printf '%s\n' "$stub_root"
+    return 0
+  fi
+  src="$stub_root/_Testing_Foundation.swift"
+  cat > "$src" <<'EOF'
+@_exported import Testing
+@_exported import Foundation
+EOF
+  swiftc -sdk "$(xcrun --show-sdk-path)" \
+    -target "${arch}-apple-macos14.0" \
+    -module-name _Testing_Foundation \
+    -parse-as-library \
+    -emit-module \
+    -emit-module-path "$module_path" \
+    -swift-version 6 \
+    -F "$frameworks" \
+    "$src" >&2
+  printf '%s\n' "$stub_root"
+}
+
+# Command Line Tools 把 Testing.framework 放在非默认搜索路径；部分 CLT
+# 还不带 _Testing_Foundation 模块。Xcode 环境下这些参数必须保持关闭。
+# 成功时向全局 SWIFT_TESTING_FLAGS 填入 swift test 额外参数。
+prepare_swift_testing_flags() {
+  SWIFT_TESTING_FLAGS=()
+  local dev_dir frameworks overlay stub_root
+  dev_dir="$(developer_dir)"
+  case "$dev_dir" in
+    *CommandLineTools*) ;;
+    *) return 0 ;;
+  esac
+
+  frameworks="$dev_dir/Library/Developer/Frameworks"
+  [[ -d "$frameworks/Testing.framework" ]] || return 0
+
+  SWIFT_TESTING_FLAGS=(
+    -Xswiftc -F -Xswiftc "$frameworks"
+    -Xlinker -rpath -Xlinker "$frameworks"
+  )
+
+  overlay="$frameworks/_Testing_Foundation.framework/Modules/_Testing_Foundation.swiftmodule"
+  if [[ ! -e "$overlay" ]]; then
+    stub_root="$(ensure_clt_testing_foundation_overlay "$frameworks")"
+    SWIFT_TESTING_FLAGS=(
+      -Xswiftc -F -Xswiftc "$stub_root"
+      -Xswiftc -F -Xswiftc "$frameworks"
+      -Xlinker -rpath -Xlinker "$stub_root"
+      -Xlinker -rpath -Xlinker "$frameworks"
+    )
+  fi
+}

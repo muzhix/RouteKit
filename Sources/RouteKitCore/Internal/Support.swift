@@ -57,7 +57,9 @@ enum RouteOriginClassifier {
             copy.origin = entry.interfaceName == primaryDefaultInterface ? .systemDefault : .interfaceDefault
             return copy
         }
-        if entry.interfaceName.hasPrefix("utun") || entry.interfaceName.hasPrefix("ppp") || entry.interfaceName.hasPrefix("ipsec") {
+        if entry.interfaceName.hasPrefix("utun") || entry.interfaceName.hasPrefix("ppp")
+            || entry.interfaceName.hasPrefix("ipsec")
+        {
             copy.origin = .vpnOrTunnel
             return copy
         }

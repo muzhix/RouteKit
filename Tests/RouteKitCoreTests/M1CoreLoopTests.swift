@@ -1,8 +1,9 @@
 import Foundation
-import Testing
-@testable import RouteKitCore
 import RouteKitDomain
 import RouteKitStorage
+import Testing
+
+@testable import RouteKitCore
 @testable import RouteKitSystem
 
 struct M1CoreLoopTests {
@@ -60,11 +61,12 @@ struct M1CoreLoopTests {
                     network: try IPv4Address("172.18.0.0"),
                     subnetMask: try IPv4Address("255.255.0.0"),
                     gateway: try IPv4Address("10.0.10.254")
-                ),
+                )
             ]
         )
         let shell = try AppleScriptPrivilegeExecutor.buildShellCommand(plans: [plan])
-        #expect(shell.contains("/usr/sbin/networksetup -setadditionalroutes 'DL-DOCK' 172.18.0.0 255.255.0.0 10.0.10.254"))
+        #expect(
+            shell.contains("/usr/sbin/networksetup -setadditionalroutes 'DL-DOCK' 172.18.0.0 255.255.0.0 10.0.10.254"))
         #expect(shell.contains("__RK_OK__:0"))
         let empty = try AppleScriptPrivilegeExecutor.buildShellCommand(
             plans: [ServiceWritePlan(serviceName: "Wi-Fi", routes: [])]

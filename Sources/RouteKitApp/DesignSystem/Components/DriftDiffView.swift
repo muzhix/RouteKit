@@ -1,5 +1,5 @@
-import SwiftUI
 import RouteKitDomain
+import SwiftUI
 
 struct DriftDiffView: View {
     let diffs: [ExternalDriftDiff]

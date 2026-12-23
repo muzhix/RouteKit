@@ -1,7 +1,8 @@
 import Foundation
-import Testing
-@testable import RouteKitStorage
 import RouteKitDomain
+import Testing
+
+@testable import RouteKitStorage
 
 struct StorageTests {
     @Test func atomicRoundTripAndPermissions() async throws {

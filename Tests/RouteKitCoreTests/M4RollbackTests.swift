@@ -1,8 +1,9 @@
 import Foundation
-import Testing
-@testable import RouteKitCore
 import RouteKitDomain
 import RouteKitStorage
+import Testing
+
+@testable import RouteKitCore
 
 struct M4RollbackTests {
     @Test func rollbackCreatesNewSnapshotAndCanUndo() async throws {
@@ -110,7 +111,9 @@ struct M4RollbackTests {
             _ = try await store.loadSnapshot(id: "snap_bad")
             Issue.record("tamper should fail")
         } catch let error as RouteKitError {
-            #expect(error == .checksumMismatch(snapshotId: "snap_bad") || error.code == "RK_IO_CHECKSUM_MISMATCH" || error.code == "RK_IO_GENERIC")
+            #expect(
+                error == .checksumMismatch(snapshotId: "snap_bad") || error.code == "RK_IO_CHECKSUM_MISMATCH"
+                    || error.code == "RK_IO_GENERIC")
         }
     }
 }

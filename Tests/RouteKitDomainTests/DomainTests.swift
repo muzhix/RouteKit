@@ -1,4 +1,5 @@
 import Testing
+
 @testable import RouteKitDomain
 
 struct DomainTests {
@@ -34,7 +35,7 @@ struct DomainTests {
                 serviceOrder: 1,
                 isEnabledInSystem: true,
                 interfaceSnapshot: InterfaceSnapshot(linkStatus: .connected)
-            ),
+            )
         ]
         let result = RouteValidator.normalizeAndValidate(
             draft: RouteDraft(targetText: "0.0.0.0", prefixOrMask: "0", gateway: "10.0.10.1", serviceName: "Wi-Fi"),
@@ -60,7 +61,7 @@ struct DomainTests {
                 desiredEnabled: true,
                 createdAt: "2026-12-23T00:00:00Z",
                 updatedAt: "2026-12-23T00:00:00Z"
-            ),
+            )
         ]
         let services = [
             NetworkService(
@@ -70,7 +71,7 @@ struct DomainTests {
                 serviceOrder: 1,
                 isEnabledInSystem: true,
                 interfaceSnapshot: InterfaceSnapshot(linkStatus: .disconnected)
-            ),
+            )
         ]
         let system: [String: [SystemPersistentRoute]] = [
             "DL-DOCK": [
@@ -78,8 +79,8 @@ struct DomainTests {
                     network: try IPv4Address("172.18.0.0"),
                     subnetMask: try IPv4Address("255.255.0.0"),
                     gateway: try IPv4Address("10.0.10.254")
-                ),
-            ],
+                )
+            ]
         ]
         let rows = RouteReconciler.reconcile(
             localRoutes: local,

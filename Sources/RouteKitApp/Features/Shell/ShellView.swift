@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import RouteKitDomain
+import SwiftUI
 
 struct ShellView: View {
     @Bindable var model: AppModel

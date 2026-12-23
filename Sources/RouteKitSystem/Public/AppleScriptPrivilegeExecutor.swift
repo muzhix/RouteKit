@@ -4,7 +4,9 @@ import RouteKitDomain
 public struct AppleScriptPrivilegeExecutor: PrivilegeExecutor {
     public init() {}
 
-    public func setPersistentRoutesBatch(plans: [ServiceWritePlan], allowedServices: Set<String>) async throws -> BatchPrivilegeResult {
+    public func setPersistentRoutesBatch(plans: [ServiceWritePlan], allowedServices: Set<String>) async throws
+        -> BatchPrivilegeResult
+    {
         for plan in plans {
             if ShellEscaping.containsForbiddenControl(plan.serviceName) {
                 throw RouteKitError.privilegeExecutionFailed("服务名包含非法控制字符")
@@ -22,7 +24,9 @@ public struct AppleScriptPrivilegeExecutor: PrivilegeExecutor {
             timeoutSeconds: 120
         )
 
-        if result.stderr.contains("(-128)") || result.stdout.contains("(-128)") || result.stderr.contains("User canceled") {
+        if result.stderr.contains("(-128)") || result.stdout.contains("(-128)")
+            || result.stderr.contains("User canceled")
+        {
             return BatchPrivilegeResult(userCancelled: true, services: [])
         }
 
@@ -35,7 +39,9 @@ public struct AppleScriptPrivilegeExecutor: PrivilegeExecutor {
                 let rest = combined[errRange.upperBound...]
                 let codeText = rest.prefix(while: { $0.isNumber || $0 == "-" })
                 let code = Int(codeText) ?? 1
-                services.append(ServicePrivilegeResult(serviceName: plan.serviceName, succeeded: false, exitCode: code, message: "写入失败"))
+                services.append(
+                    ServicePrivilegeResult(
+                        serviceName: plan.serviceName, succeeded: false, exitCode: code, message: "写入失败"))
             } else {
                 services.append(
                     ServicePrivilegeResult(
@@ -57,7 +63,8 @@ public struct AppleScriptPrivilegeExecutor: PrivilegeExecutor {
             for route in plan.routes {
                 cmd += " \(route.network.dotted) \(route.subnetMask.dotted) \(route.gateway.dotted)"
             }
-            lines.append("\(cmd); rc=$?; if [ $rc -eq 0 ]; then echo __RK_OK__:\(index); else echo __RK_ERR__:\(index):$rc; fi")
+            lines.append(
+                "\(cmd); rc=$?; if [ $rc -eq 0 ]; then echo __RK_OK__:\(index); else echo __RK_ERR__:\(index):$rc; fi")
         }
         return lines.joined(separator: "\n")
     }
@@ -66,7 +73,7 @@ public struct AppleScriptPrivilegeExecutor: PrivilegeExecutor {
         let shell = try buildShellCommand(plans: plans)
         let escaped = ShellEscaping.appleScriptString(shell)
         return """
-        do shell script "\(escaped)" with administrator privileges
-        """
+            do shell script "\(escaped)" with administrator privileges
+            """
     }
 }

@@ -123,11 +123,12 @@ public enum RouteValidator {
             )
         }
         if normalized.block.isDefaultRoute {
-            issues.append(.init(code: "RK_VALID_DEFAULT_ROUTE_FORBIDDEN", severity: .error, message: "禁止写入默认路由 0.0.0.0/0"))
+            issues.append(
+                .init(code: "RK_VALID_DEFAULT_ROUTE_FORBIDDEN", severity: .error, message: "禁止写入默认路由 0.0.0.0/0"))
         }
 
         guard let gateway = IPv4Address.parse(draft.gateway.trimmingCharacters(in: .whitespaces)),
-              !gateway.isUnspecified, !gateway.isBroadcast
+            !gateway.isUnspecified, !gateway.isBroadcast
         else {
             issues.append(.init(code: "RK_VALID_INVALID_GATEWAY", severity: .error, message: "网关须为合法单播 IPv4"))
             return ValidationResult(normalizedSpec: nil, issues: issues, conflictingEnabledRouteId: nil)
@@ -140,12 +141,21 @@ public enum RouteValidator {
         }
 
         if draft.desiredEnabled {
-            for route in existing where route.id != draft.editingRouteId && route.desiredEnabled && route.spec.serviceName == draft.serviceName {
+            for route in existing
+            where route.id != draft.editingRouteId && route.desiredEnabled
+                && route.spec.serviceName == draft.serviceName
+            {
                 if route.spec.network == normalized.block.network && route.spec.prefixLength == prefix {
                     conflicting = route.id
-                    issues.append(.init(code: "RK_VALID_DUPLICATE_ENABLED", severity: .error, message: "同一服务已启用集合中该网段已存在"))
-                } else if let a = route.spec.cidr, let b = try? CIDRBlock(network: normalized.block.network, prefixLength: prefix), a.overlaps(b) {
-                    issues.append(.init(code: "RK_VALID_OVERLAP", severity: .warning, message: "与已启用路由 \(route.spec.network.dotted)/\(route.spec.prefixLength) 重叠，最长前缀优先"))
+                    issues.append(
+                        .init(code: "RK_VALID_DUPLICATE_ENABLED", severity: .error, message: "同一服务已启用集合中该网段已存在"))
+                } else if let a = route.spec.cidr,
+                    let b = try? CIDRBlock(network: normalized.block.network, prefixLength: prefix), a.overlaps(b)
+                {
+                    issues.append(
+                        .init(
+                            code: "RK_VALID_OVERLAP", severity: .warning,
+                            message: "与已启用路由 \(route.spec.network.dotted)/\(route.spec.prefixLength) 重叠，最长前缀优先"))
                 }
             }
         }

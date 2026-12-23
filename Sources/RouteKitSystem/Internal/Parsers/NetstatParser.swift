@@ -15,7 +15,10 @@ public enum NetstatParser {
         var inInternet = false
         for line in lines {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
-            if trimmed == "Internet:" { inInternet = true; continue }
+            if trimmed == "Internet:" {
+                inInternet = true
+                continue
+            }
             if trimmed.hasPrefix("Internet6") { break }
             if !inInternet { continue }
             if trimmed.isEmpty { continue }
@@ -56,7 +59,9 @@ public enum NetstatParser {
 
     public static func parseDestination(_ raw: String) -> ParsedDestination? {
         if raw == "default" {
-            return ParsedDestination(display: "default", cidr: try? CIDRBlock(network: IPv4Address(rawValue: 0), prefixLength: 0), isDefault: true)
+            return ParsedDestination(
+                display: "default", cidr: try? CIDRBlock(network: IPv4Address(rawValue: 0), prefixLength: 0),
+                isDefault: true)
         }
 
         var host = raw

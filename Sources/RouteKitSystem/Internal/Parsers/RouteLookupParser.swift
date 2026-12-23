@@ -21,11 +21,15 @@ public enum RouteLookupParser {
 
         for rawLine in stdout.split(whereSeparator: \.isNewline) {
             let line = rawLine.trimmingCharacters(in: .whitespaces)
-            if let value = value(after: "destination:", in: line) { destination = value }
-            else if let value = value(after: "mask:", in: line) { mask = value }
-            else if let value = value(after: "gateway:", in: line) { gateway = value }
-            else if let value = value(after: "interface:", in: line) { interfaceName = value }
-            else if let value = value(after: "flags:", in: line) {
+            if let value = value(after: "destination:", in: line) {
+                destination = value
+            } else if let value = value(after: "mask:", in: line) {
+                mask = value
+            } else if let value = value(after: "gateway:", in: line) {
+                gateway = value
+            } else if let value = value(after: "interface:", in: line) {
+                interfaceName = value
+            } else if let value = value(after: "flags:", in: line) {
                 let inner = value.trimmingCharacters(in: CharacterSet(charactersIn: "<>"))
                 flags = inner.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
             }

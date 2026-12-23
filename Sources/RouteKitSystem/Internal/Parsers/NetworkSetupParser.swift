@@ -137,7 +137,8 @@ public enum NetworkSetupParser {
     }
 
     /// Fail-Closed: only exact empty-state copy yields [].
-    public static func parseAdditionalRoutes(_ stdout: String, exitCode: Int32) -> ParseOutcome<[SystemPersistentRoute]> {
+    public static func parseAdditionalRoutes(_ stdout: String, exitCode: Int32) -> ParseOutcome<[SystemPersistentRoute]>
+    {
         if exitCode != 0 {
             return .parseFailure(.parseAdditionalRoutesUnexpected(snippet: clip(stdout)))
         }
@@ -156,9 +157,9 @@ public enum NetworkSetupParser {
             if line.isEmpty { continue }
             let parts = line.split(whereSeparator: { $0.isWhitespace }).map(String.init)
             guard parts.count == 3,
-                  let network = IPv4Address.parse(parts[0]),
-                  let mask = IPv4Address.parse(parts[1]),
-                  let gateway = IPv4Address.parse(parts[2])
+                let network = IPv4Address.parse(parts[0]),
+                let mask = IPv4Address.parse(parts[1]),
+                let gateway = IPv4Address.parse(parts[2])
             else {
                 return .parseFailure(.parseAdditionalRoutesUnexpected(snippet: clip(stdout)))
             }

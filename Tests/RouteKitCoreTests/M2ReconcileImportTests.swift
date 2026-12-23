@@ -1,8 +1,9 @@
 import Foundation
-import Testing
-@testable import RouteKitCore
 import RouteKitDomain
 import RouteKitStorage
+import Testing
+
+@testable import RouteKitCore
 
 struct M2ReconcileImportTests {
     @Test func localMetadataDoesNotPrivilege() async throws {
@@ -143,7 +144,7 @@ struct M2ReconcileImportTests {
                     origin: .imported,
                     createdAt: "t",
                     updatedAt: "t"
-                ),
+                )
             ]
         )
         try await facade.importDisabled(bundle, serviceMap: ["OLD-DOCK": "DL-DOCK"])

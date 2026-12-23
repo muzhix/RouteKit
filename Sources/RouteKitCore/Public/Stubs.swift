@@ -18,7 +18,8 @@ public actor StubSystemReadAdapter: SystemReadAdapter {
         kernel: [KernelRouteEntry] = [],
         dns: [String: DNSResolution] = [:],
         lookups: [UInt32: RouteLookupRaw] = [:],
-        probeResult: ConnectivityProbe = ConnectivityProbe(state: .completed, sent: 3, received: 3, avgLatencyMs: 1.0, summary: "可达"),
+        probeResult: ConnectivityProbe = ConnectivityProbe(
+            state: .completed, sent: 3, received: 3, avgLatencyMs: 1.0, summary: "可达"),
         failPersistentRead: Bool = false,
         probeDelayMs: Int = 0
     ) {
@@ -51,7 +52,10 @@ public actor StubSystemReadAdapter: SystemReadAdapter {
     }
 
     public func lookupRoute(_ ip: IPv4Address) async throws -> RouteLookupRaw {
-        lookups[ip.rawValue] ?? RouteLookupRaw(destination: "default", mask: "default", gateway: "10.0.10.1", interfaceName: "en0", flags: ["UP", "GATEWAY"])
+        lookups[ip.rawValue]
+            ?? RouteLookupRaw(
+                destination: "default", mask: "default", gateway: "10.0.10.1", interfaceName: "en0",
+                flags: ["UP", "GATEWAY"])
     }
 
     public func probeICMP(_ ip: IPv4Address, count: Int, timeoutMs: Int) async throws -> ConnectivityProbe {
@@ -85,7 +89,9 @@ public actor StubPrivilegeExecutor: PrivilegeExecutor {
         self.reader = reader
     }
 
-    public func setPersistentRoutesBatch(plans: [ServiceWritePlan], allowedServices: Set<String>) async throws -> BatchPrivilegeResult {
+    public func setPersistentRoutesBatch(plans: [ServiceWritePlan], allowedServices: Set<String>) async throws
+        -> BatchPrivilegeResult
+    {
         callCount += 1
         lastPlans = plans
         for plan in plans where !allowedServices.contains(plan.serviceName) {
@@ -97,7 +103,9 @@ public actor StubPrivilegeExecutor: PrivilegeExecutor {
         var results: [ServicePrivilegeResult] = []
         for plan in plans {
             if plan.serviceName == failService {
-                results.append(ServicePrivilegeResult(serviceName: plan.serviceName, succeeded: false, exitCode: 1, message: "injected"))
+                results.append(
+                    ServicePrivilegeResult(
+                        serviceName: plan.serviceName, succeeded: false, exitCode: 1, message: "injected"))
             } else {
                 await reader?.replacePersistent(service: plan.serviceName, routes: plan.routes)
                 results.append(ServicePrivilegeResult(serviceName: plan.serviceName, succeeded: true, exitCode: 0))
@@ -146,15 +154,22 @@ public enum StubScenarios {
                         network: IPv4Address.parse("172.18.0.0")!,
                         subnetMask: IPv4Address.parse("255.255.0.0")!,
                         gateway: IPv4Address.parse("10.0.10.254")!
-                    ),
+                    )
                 ],
             ],
             kernel: [
-                KernelRouteEntry(destination: "default", gateway: "192.0.2.1", interfaceName: "en0", flags: ["U", "G", "S"], cidr: try? CIDRBlock(network: IPv4Address(rawValue: 0), prefixLength: 0)),
-                KernelRouteEntry(destination: "172.18.0.0/16", gateway: "10.0.10.254", interfaceName: "en12", flags: ["U", "G", "S"], cidr: try? CIDRBlock(network: IPv4Address.parse("172.18.0.0")!, prefixLength: 16)),
+                KernelRouteEntry(
+                    destination: "default", gateway: "192.0.2.1", interfaceName: "en0", flags: ["U", "G", "S"],
+                    cidr: try? CIDRBlock(network: IPv4Address(rawValue: 0), prefixLength: 0)),
+                KernelRouteEntry(
+                    destination: "172.18.0.0/16", gateway: "10.0.10.254", interfaceName: "en12",
+                    flags: ["U", "G", "S"],
+                    cidr: try? CIDRBlock(network: IPv4Address.parse("172.18.0.0")!, prefixLength: 16)),
             ],
             dns: [
-                "gitlab.example.test": DNSResolution(status: .resolved, ipv4s: [IPv4Address.parse("172.18.177.132")!, IPv4Address.parse("172.18.177.133")!]),
+                "gitlab.example.test": DNSResolution(
+                    status: .resolved,
+                    ipv4s: [IPv4Address.parse("172.18.177.132")!, IPv4Address.parse("172.18.177.133")!]),
                 "fake.example.test": DNSResolution(status: .resolved, ipv4s: [IPv4Address.parse("198.18.0.42")!]),
                 "v6.example.test": DNSResolution(status: .ipv6Only, ipv4s: []),
             ],
@@ -165,7 +180,7 @@ public enum StubScenarios {
                     gateway: "10.0.10.254",
                     interfaceName: "en12",
                     flags: ["UP", "GATEWAY"]
-                ),
+                )
             ]
         )
         return (reader, [wifi, dock])
@@ -177,7 +192,8 @@ public enum DebugBootstrap {
         let (reader, _) = StubScenarios.dualNIC()
         let privilege = StubPrivilegeExecutor()
         await privilege.attach(reader: reader)
-        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("RouteKitStub-\(UUID().uuidString)", isDirectory: true)
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "RouteKitStub-\(UUID().uuidString)", isDirectory: true)
         let store = FileLocalStore(rootDirectory: tmp)
         return RouteKitFacade(reader: reader, privilege: privilege, store: store)
     }
