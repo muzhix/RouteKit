@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "routes": [
+    {
+      "id": "rt_01JXYZTEST0000000000000000",
+      "name": "示例内网",
+      "spec": {
+        "addressFamily": "ipv4",
+        "targetMode": "cidr",
+        "network": "172.18.0.0",
+        "prefixLength": 16,
+        "subnetMask": "255.255.0.0",
+        "gateway": "10.0.10.254",
+        "serviceName": "DL-DOCK"
+      },
+      "desiredEnabled": true,
+      "groupId": "grp_corp",
+      "note": "脱敏示例",
+      "origin": "user_created",
+      "createdAt": "2026-12-23T05:30:00Z",
+      "updatedAt": "2026-12-23T05:30:00Z"
+    }
+  ],
+  "groups": [
+    {
+      "id": "grp_corp",
+      "name": "公司内网",
+      "sortOrder": 0,
+      "colorTag": "blue"
+    }
+  ],
+  "preferences": {
+    "schemaVersion": 1,
+    "showMenuBarItem": false,
+    "hideNoiseKernelRoutes": true,
+    "snapshotRetentionCount": 50
+  }
+}

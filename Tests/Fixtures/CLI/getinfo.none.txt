@@ -1,0 +1,7 @@
+DHCP Configuration
+IP address: none
+Subnet mask: none
+Router: none
+IPv6: Automatic
+IPv6 IP address: none
+IPv6 Router: none

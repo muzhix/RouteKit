@@ -1,0 +1,9 @@
+DHCP Configuration
+IP address: 10.0.10.2
+Subnet mask: 255.255.255.248
+Router: 10.0.10.1
+Client ID: 
+IPv6: Automatic
+IPv6 IP address: none
+IPv6 Router: none
+Ethernet Address: 00:11:22:33:44:55

@@ -1,0 +1,16 @@
+{
+  "snapshotId": "snap_01JXYZTEST000000000000000",
+  "createdAt": "2026-12-23T05:30:00Z",
+  "triggerAction": "apply",
+  "serviceName": "DL-DOCK",
+  "beforeSystemRoutes": [],
+  "afterSystemRoutes": [
+    {
+      "network": "172.18.0.0",
+      "subnetMask": "255.255.0.0",
+      "gateway": "10.0.10.254"
+    }
+  ],
+  "localMetadataCopy": [],
+  "checksum": "placeholder"
+}

@@ -1,0 +1,57 @@
+# 实现决策记录
+
+本文记录 M0–M4 落地过程中的自行决策，便于后续查阅。权威顺序仍为 `blueprint.md` > `DESIGN.md` > `dev-landing.md` > 代码。
+
+## D1. 空永久路由文案以实机采集为准
+
+- **背景**：`dev-landing.md` 写空路由精确匹配 `There aren't any additional routes set on...`。
+- **实机（macOS 26.6.2，`LC_ALL=C`）**：`There are no additional IPv4 routes on Ethernet.`
+- **公开资料**：macOS 11 起同样使用 `There are no additional IPv4 routes on <service>.`
+- **决策**：Fail-Closed 原则不变；空态仅接受已知固定文案：现行 `There are no additional IPv4 routes on …. ` 与文档中的历史句式。其余输出一律 `.parseFailure`。
+
+## D2. 黄金样本脱敏
+
+仓库尚无单独脱敏规范，按 `dev-landing.md` §15.6 执行：
+
+- 本机采集地址 `10.112.0.0/29` 映射为 `10.0.10.0/29`
+- MAC 地址替换为文档用地址
+- 保留 `127.0.0.1`、`169.254.0.0/16`、`224.0.0.0/4`、公网探测地址
+- 蓝图示例网段 `172.18.0.0/16`、`10.196.150.0/24` 作为文档示例保留在合成夹具中
+
+## D3. S2 / S5 不做真机提权写入
+
+- 任务要求：零 sudo、零管理员弹窗、不改本机真实网络配置。
+- **决策**：S2 的 `osascript` 管理员写入、取消码与双服务顺序写入，以及 S5 的离线扩展坞写入，均不在本机执行。覆盖方式为脚本拼装单测、白名单 / 转义 Fuzz、Stub 协调器集成测试。原因：真机写入会改系统永久路由并弹出管理员授权。
+
+## D4. S2 提权通道锁定 `osascript` + stdin
+
+未做真机弹窗对比。按 `dev-landing.md` 默认方案锁定 `/usr/bin/osascript -` 经 stdin 传脚本。无真机弹窗瑕疵证据，不回退 `NSAppleScript`。
+
+## D5. 本机拓扑限制
+
+实现环境仅有单一 `Ethernet (en0)` 服务，无停用服务、无中文服务名、无活跃 IPv4 `utun` 路由。双网卡、停用服务、中文名、BSD 简写与 `utun` 样本以实机格式为模板做脱敏 / 合成夹具。
+
+## D6. 分支命名
+
+云端任务要求分支名 `cursor/<descriptive-name>-1466`。阶段分支依次基于前一阶段分支，而不是直接改 `main`。
+
+## D7. UI 按阶段落地
+
+M0 只保留可编译主框架与占位视图。M1 起按蓝图 §13 补齐对应主视图与交互。
+
+## D8. warnings-as-errors 施加方式
+
+`Package.swift` 按落地文档锁定 `swift-tools-version: 6.0`。`treatAllWarnings(as:)` 需要 PackageDescription 6.2，因此由 `./scripts/check.sh` 向 `swift build` / `swift test` 传入 `-Xswiftc -warnings-as-errors`，保证门禁仍把警告当错误。
+
+## D9. 阶段交付顺序
+
+各阶段均以 `./scripts/check.sh` 为门禁。后一阶段基于前一阶段分支。
+
+## D10. 未做真机验证的项目
+
+- 从 `RouteKit.app` 弹出的管理员授权框应用名
+- 真实双服务 `networksetup -setadditionalroutes` 写入与清空
+- 拔插扩展坞后的内核自动加载
+- 真实双网卡办公拓扑
+- Developer ID 公证与 DMG
+- 人工冒烟清单中的提权项
