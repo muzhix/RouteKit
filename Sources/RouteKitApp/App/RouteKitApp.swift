@@ -37,6 +37,10 @@ final class AppModel {
     var lastError: String?
     var hideNoise = true
     var selection: SidebarItem = .staticRoutes
+    var groups: [RouteGroup] = []
+    var driftDiffs: [ExternalDriftDiff] = []
+    var showDrift = false
+    var showOrphanRebind = false
 
     func start() async {
         stubMode = DebugSupport.isStubRequested()
@@ -55,6 +59,7 @@ final class AppModel {
         hasPending = await facade.hasPendingChanges()
         lastError = await facade.lastError
         hideNoise = await facade.config.preferences.hideNoiseKernelRoutes
+        groups = await facade.config.groups
     }
 
     func applyPending() async {
@@ -64,6 +69,10 @@ final class AppModel {
     func applyPendingForQuit() async -> Bool {
         guard let facade else { return false }
         let report = await facade.applyPendingChanges()
+        if !report.drift.isEmpty {
+            driftDiffs = report.drift
+            showDrift = true
+        }
         if let error = report.error { lastError = Strings.errorMessage(error) }
         await reload()
         return QuitApplyPolicy.shouldCompleteQuit(

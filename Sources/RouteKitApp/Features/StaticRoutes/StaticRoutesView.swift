@@ -7,6 +7,8 @@ struct StaticRoutesView: View {
     @State private var showEditor = false
     @State private var draft = RouteDraft()
     @State private var search = ""
+    @State private var conflict: ValidationResult?
+    @State private var pendingEnableId: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: RouteKitSpacing.md) {
@@ -18,6 +20,13 @@ struct StaticRoutesView: View {
                         draft.gateway = gw.dotted
                     }
                     showEditor = true
+                }
+                Button("批量改网关") { showBatch = true }
+                Button(Strings.exportJSON) { exportBundle() }
+                Button(Strings.importJSON) { showImport = true }
+                Button("新建分组") { Task { await addGroup() } }
+                if model.routes.contains(where: { $0.status == .orphanedService }) {
+                    Button("批量重绑孤儿路由") { model.showOrphanRebind = true }
                 }
             }
             .padding(.horizontal)
@@ -38,15 +47,27 @@ struct StaticRoutesView: View {
                     TableColumn("状态") { row in RouteStatusBadge(status: row.status) }
                     TableColumn("操作") { row in
                         HStack {
-                            if row.managed != nil || row.status == .unmanagedDiscovered {
+                            if row.status == .unmanagedDiscovered || row.status == .disabled || row.status == .active || row.status == .configuredInactive {
                                 Button(row.managed?.desiredEnabled == true || row.status == .unmanagedDiscovered ? "禁用" : "启用") {
                                     Task { await toggle(row) }
                                 }
                             }
+                            if row.status == .orphanedService {
+                                Button("重绑") { Task { await rebind(row) } }
+                            }
+                            if row.status == .drifted {
+                                Button("以系统为准") { Task { await model.reload() } }
+                            }
                             if let managed = row.managed {
                                 Button("编辑") { beginEdit(managed) }
+                                Button("改备注") {
+                                    metadataRoute = managed
+                                    metadataNote = managed.note
+                                    metadataName = managed.name
+                                }
                                 Button("删除") { Task { await delete(row) } }
                             } else if row.status == .unmanagedDiscovered {
+                                Button("编辑") { beginAdopt(row) }
                                 Button("删除") { Task { await delete(row) } }
                             }
                         }
@@ -55,7 +76,51 @@ struct StaticRoutesView: View {
             }
         }
         .sheet(isPresented: $showEditor) { editor }
+        .sheet(isPresented: $showBatch) { batchSheet }
+        .sheet(isPresented: $showImport) { ImportExportView(model: model) }
+        .sheet(item: $metadataRoute) { route in
+            VStack(alignment: .leading, spacing: RouteKitSpacing.md) {
+                Text("编辑本地元数据").font(.title2)
+                TextField("名称", text: $metadataName)
+                TextField("备注", text: $metadataNote)
+                HStack {
+                    Button(Strings.cancel) { metadataRoute = nil }
+                    Spacer()
+                    Button("保存") {
+                        Task {
+                            try? await model.facade?.saveLocalMetadata(
+                                routeId: route.id,
+                                name: metadataName,
+                                groupId: route.groupId,
+                                note: metadataNote
+                            )
+                            metadataRoute = nil
+                            await model.reload()
+                        }
+                    }
+                }
+            }
+            .padding()
+            .frame(width: 360)
+        }
+        .alert("同网段冲突", isPresented: Binding(get: { conflict != nil }, set: { if !$0 { conflict = nil } })) {
+            Button(Strings.cancel, role: .cancel) { conflict = nil }
+            Button("禁用旧规则并启用新规则") {
+                Task { await confirmSwitch() }
+            }
+        } message: {
+            Text("同一服务已启用集合中该网段已存在，可一键互斥切换。")
+        }
     }
+
+    @State private var metadataRoute: ManagedRoute?
+    @State private var metadataName = ""
+    @State private var metadataNote = ""
+    @State private var showBatch = false
+    @State private var showImport = false
+    @State private var batchFrom = ""
+    @State private var batchTo = ""
+    @State private var batchService = ""
 
     private var filtered: [ReconciledRoute] {
         if search.isEmpty { return model.routes }
@@ -81,6 +146,11 @@ struct StaticRoutesView: View {
                     Text(service.serviceName).tag(service.serviceName)
                 }
             }
+            .onChange(of: draft.serviceName) { _, newValue in
+                if let gw = model.services.first(where: { $0.serviceName == newValue })?.interfaceSnapshot.routerGateway {
+                    draft.gateway = gw.dotted
+                }
+            }
             TextField("备注", text: $draft.note)
             HStack {
                 Button(Strings.cancel) { showEditor = false }
@@ -91,6 +161,27 @@ struct StaticRoutesView: View {
         }
         .padding(RouteKitSpacing.xl)
         .frame(width: 420)
+    }
+
+    private var batchSheet: some View {
+        VStack(alignment: .leading) {
+            Picker("服务", selection: $batchService) {
+                ForEach(model.services) { Text($0.serviceName).tag($0.serviceName) }
+            }
+            TextField("原网关", text: $batchFrom)
+            TextField("新网关", text: $batchTo)
+            Button("替换并暂存") {
+                Task {
+                    guard let from = IPv4Address.parse(batchFrom), let to = IPv4Address.parse(batchTo) else { return }
+                    try? await model.facade?.batchReplaceGateway(service: batchService, from: from, to: to)
+                    await model.reload()
+                    showBatch = false
+                }
+            }
+        }
+        .padding()
+        .frame(width: 360)
+        .onAppear { batchService = model.services.first?.serviceName ?? "" }
     }
 
     private func destination(_ row: ReconciledRoute) -> String {
@@ -106,6 +197,11 @@ struct StaticRoutesView: View {
     private func save(immediate: Bool) async {
         guard let facade = model.facade else { return }
         let result = await facade.validate(draft)
+        if let conflictId = result.conflictingEnabledRouteId {
+            conflict = result
+            pendingEnableId = conflictId
+            return
+        }
         guard !result.hasError, let spec = result.normalizedSpec else {
             model.lastError = result.issues.first?.message
             return
@@ -138,7 +234,39 @@ struct StaticRoutesView: View {
 
     private func toggle(_ row: ReconciledRoute) async {
         let enable = !(row.managed?.desiredEnabled ?? true)
+        if enable, let managed = row.managed {
+            let draft = RouteDraft(
+                name: managed.name,
+                targetText: managed.spec.network.dotted,
+                prefixOrMask: String(managed.spec.prefixLength),
+                gateway: managed.spec.gateway.dotted,
+                serviceName: managed.spec.serviceName,
+                desiredEnabled: true,
+                editingRouteId: managed.id
+            )
+            if let facade = model.facade {
+                let result = await facade.validate(draft)
+                if result.conflictingEnabledRouteId != nil {
+                    conflict = result
+                    pendingEnableId = managed.id
+                    return
+                }
+            }
+        }
         try? await model.facade?.stageToggle(routeId: row.id, enabled: enable)
+        await model.reload()
+    }
+
+    private func confirmSwitch() async {
+        guard let enableId = pendingEnableId, let disableId = conflict?.conflictingEnabledRouteId else { return }
+        try? await model.facade?.exclusiveSwitch(disableId: disableId, enableId: enableId)
+        conflict = nil
+        await model.reload()
+    }
+
+    private func rebind(_ row: ReconciledRoute) async {
+        guard let target = model.services.first?.serviceName else { return }
+        try? await model.facade?.rebindOrphans(routeIds: [row.id], targetService: target)
         await model.reload()
     }
 
@@ -150,8 +278,22 @@ struct StaticRoutesView: View {
             gateway: managed.spec.gateway.dotted,
             serviceName: managed.spec.serviceName,
             desiredEnabled: managed.desiredEnabled,
+            groupId: managed.groupId,
             note: managed.note,
             editingRouteId: managed.id
+        )
+        showEditor = true
+    }
+
+    private func beginAdopt(_ row: ReconciledRoute) {
+        guard let sys = row.systemRoute else { return }
+        draft = RouteDraft(
+            name: row.displayName,
+            targetText: sys.network.dotted,
+            prefixOrMask: String(sys.prefixLength),
+            gateway: sys.gateway.dotted,
+            serviceName: row.serviceName,
+            desiredEnabled: true
         )
         showEditor = true
     }
@@ -159,5 +301,15 @@ struct StaticRoutesView: View {
     private func delete(_ row: ReconciledRoute) async {
         try? await model.facade?.stageDelete(routeId: row.id)
         await model.reload()
+    }
+
+    private func addGroup() async {
+        try? await model.facade?.addGroup(name: "分组 \(model.groups.count + 1)")
+        await model.reload()
+    }
+
+    private func exportBundle() {
+        // Export is handled through Core; UI writes via save panel in ImportExport. Here we just switch.
+        showImport = true
     }
 }

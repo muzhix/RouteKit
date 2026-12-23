@@ -1,0 +1,63 @@
+import SwiftUI
+import RouteKitDomain
+
+struct OrphanRebindView: View {
+    @Bindable var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var selected: Set<String> = []
+    @State private var target = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: RouteKitSpacing.md) {
+            Text("批量重绑服务缺失路由").font(.title2)
+            Text("这些托管路由绑定的网络服务已不存在，禁止直接启用。请选择目标服务后批量重绑，或删除记录。")
+                .foregroundStyle(.secondary)
+            List(orphans, selection: $selected) { row in
+                HStack {
+                    Text(row.displayName)
+                    Spacer()
+                    Text(row.serviceName).foregroundStyle(.secondary)
+                    RouteStatusBadge(status: row.status)
+                }
+                .tag(row.id)
+            }
+            Picker("重绑到", selection: $target) {
+                ForEach(model.services) { Text($0.serviceName).tag($0.serviceName) }
+            }
+            HStack {
+                Button(Strings.cancel) { dismiss() }
+                Spacer()
+                Button("删除所选") {
+                    Task { await deleteSelected() }
+                }
+                .disabled(selected.isEmpty)
+                Button("批量重绑") {
+                    Task { await rebindSelected() }
+                }
+                .disabled(selected.isEmpty || target.isEmpty)
+            }
+        }
+        .padding()
+        .frame(width: 520, height: 420)
+        .onAppear {
+            selected = Set(orphans.map(\.id))
+            target = model.services.first?.serviceName ?? ""
+        }
+    }
+
+    private var orphans: [ReconciledRoute] {
+        model.routes.filter { $0.status == .orphanedService }
+    }
+
+    private func rebindSelected() async {
+        try? await model.facade?.rebindOrphans(routeIds: Array(selected), targetService: target)
+        await model.reload()
+        dismiss()
+    }
+
+    private func deleteSelected() async {
+        try? await model.facade?.deleteRoutes(ids: Array(selected))
+        await model.reload()
+        dismiss()
+    }
+}
