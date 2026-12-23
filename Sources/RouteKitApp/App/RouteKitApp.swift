@@ -17,13 +17,22 @@ struct RouteKitAppMain: App {
                     appDelegate.applyThenQuit = { await model.applyPendingForQuit() }
                     appDelegate.discardPending = { await model.discardPending() }
                     appDelegate.showMenuBar = model.showMenuBar
+                    appDelegate.attachWindowDelegates()
                 }
         }
+        #if DEBUG
         MenuBarExtra(isInserted: $model.showMenuBar) {
             MenuBarPanel(model: model)
         } label: {
             Image(systemName: "point.3.connected.trianglepath.dotted")
         }
+        #else
+        MenuBarExtra(isInserted: $model.showMenuBar) {
+            MenuBarPanel(model: model)
+        } label: {
+            Image(systemName: "point.3.connected.trianglepath.dotted")
+        }
+        #endif
     }
 
     private var windowTitle: String {
@@ -39,18 +48,25 @@ final class AppModel {
     var services: [NetworkService] = []
     var routes: [ReconciledRoute] = []
     var kernel: [KernelRouteEntry] = []
+    var pendingCount = 0
     var hasPending = false
     var lastError: String?
+    var warning: String?
     var showMenuBar = false
     var hideNoise = true
     var selection: SidebarItem = .staticRoutes
     var diagnostic: RouteDiagnosticResult?
+    var snapshots: [ConfigSnapshot] = []
+    var audit: [AuditEntry] = []
+    var dataDir = ""
     var groups: [RouteGroup] = []
     var driftDiffs: [ExternalDriftDiff] = []
     var showDrift = false
-    var showOrphanRebind = false
+    var needsConfigRecovery = false
+    var pendingPreview: [PendingServicePreview] = []
+    var lastApplyReport: MultiServiceApplyReport?
     var showPendingPreview = false
-    var dataDir = ""
+    var showOrphanRebind = false
 
     func start() async {
         stubMode = DebugSupport.isStubRequested()
@@ -67,12 +83,19 @@ final class AppModel {
         routes = await facade.reconciledRoutes()
         kernel = await facade.kernelRoutes
         hasPending = await facade.hasPendingChanges()
+        pendingCount = hasPending ? 1 : 0
         lastError = await facade.lastError
+        warning = await facade.configWarning
+        needsConfigRecovery = await facade.needsConfigRecovery
+        pendingPreview = await facade.pendingPreview()
+        lastApplyReport = await facade.lastApplyReport
         let config = await facade.config
         showMenuBar = config.preferences.showMenuBarItem
         hideNoise = config.preferences.hideNoiseKernelRoutes
         groups = config.groups
         dataDir = await facade.dataDirectoryPath()
+        snapshots = (try? await facade.listSnapshots(serviceName: nil)) ?? []
+        audit = (try? await facade.listAudit(limit: 100)) ?? []
     }
 
     func applyPending() async {
@@ -82,6 +105,7 @@ final class AppModel {
     func applyPendingForQuit() async -> Bool {
         guard let facade else { return false }
         let report = await facade.applyPendingChanges()
+        lastApplyReport = report
         if !report.drift.isEmpty {
             driftDiffs = report.drift
             showDrift = true
@@ -94,6 +118,20 @@ final class AppModel {
             serviceFailed: report.services.contains(where: { !$0.succeeded }),
             hasError: report.error != nil
         )
+    }
+
+    func recoverFromSnapshot() async {
+        do {
+            try await facade?.recoverMetadataFromLatestSnapshot()
+        } catch {
+            lastError = (error as? RouteKitError).map(Strings.errorMessage) ?? String(describing: error)
+        }
+        await reload()
+    }
+
+    func reinitializeMetadata() async {
+        try? await facade?.reinitializeEmptyMetadata()
+        await reload()
     }
 
     func discardPending() async {
@@ -109,6 +147,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
     case kernel
     case interfaces
     case diagnostics
+    case snapshots
     case settings
 
     var id: String { rawValue }
@@ -119,6 +158,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .kernel: return Strings.sidebarKernel
         case .interfaces: return Strings.sidebarInterfaces
         case .diagnostics: return Strings.sidebarDiagnostics
+        case .snapshots: return Strings.sidebarSnapshots
         case .settings: return Strings.sidebarSettings
         }
     }
@@ -129,6 +169,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .kernel: return "tablecells"
         case .interfaces: return "network"
         case .diagnostics: return "stethoscope"
+        case .snapshots: return "clock.arrow.circlepath"
         case .settings: return "gearshape"
         }
     }

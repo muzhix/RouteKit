@@ -21,6 +21,15 @@ struct ShellView: View {
                         onDiscard: { Task { await model.discardPending() } }
                     )
                 }
+                if model.needsConfigRecovery, let warning = model.warning {
+                    ConfigRecoveryBanner(
+                        message: warning,
+                        onRestore: { Task { await model.recoverFromSnapshot() } },
+                        onReinitialize: { Task { await model.reinitializeMetadata() } }
+                    )
+                } else if let warning = model.warning {
+                    Text(warning).foregroundStyle(RouteKitColor.drifted).padding(RouteKitSpacing.sm)
+                }
                 if let error = model.lastError {
                     Text(error).foregroundStyle(RouteKitColor.orphanedService).padding(RouteKitSpacing.sm)
                 }
@@ -32,8 +41,15 @@ struct ShellView: View {
                     Task { await model.reload() }
                 }
             }
+            .sheet(isPresented: $model.showPendingPreview) {
+                PendingChangesView(model: model)
+                    .frame(minWidth: 560, minHeight: 420)
+            }
             .sheet(isPresented: $model.showOrphanRebind) {
                 OrphanRebindView(model: model)
+            }
+            .onAppear {
+                NSApp.delegate.flatMap { $0 as? AppDelegate }?.attachWindowDelegates()
             }
             .toolbar {
                 ToolbarItem {
@@ -50,6 +66,7 @@ struct ShellView: View {
         case .kernel: KernelRoutesView(model: model)
         case .interfaces: NetworkInterfacesView(model: model)
         case .diagnostics: DiagnosticsView(model: model)
+        case .snapshots: SnapshotsView(model: model)
         case .settings: SettingsView(model: model)
         }
     }
