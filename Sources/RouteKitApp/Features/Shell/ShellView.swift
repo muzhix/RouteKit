@@ -25,6 +25,15 @@ struct ShellView: View {
                 }
                 detail
             }
+            .sheet(isPresented: $model.showDrift) {
+                DriftDiffView(diffs: model.driftDiffs) {
+                    model.showDrift = false
+                    Task { await model.reload() }
+                }
+            }
+            .sheet(isPresented: $model.showOrphanRebind) {
+                OrphanRebindView(model: model)
+            }
             .toolbar {
                 ToolbarItem {
                     Button(Strings.refresh) { Task { await model.reload() } }
