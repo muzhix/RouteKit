@@ -1,0 +1,9 @@
+An asterisk (*) denotes that a network service is disabled.
+(1) Wi-Fi
+(Hardware Port: Wi-Fi, Device: en0)
+
+(2) DL-DOCK
+(Hardware Port: USB 10/100/1000 LAN, Device: en12)
+
+(*) 实验室 网卡
+(Hardware Port: USB Ethernet, Device: en5)
