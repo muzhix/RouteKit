@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import RouteKitDomain
 
@@ -15,7 +16,7 @@ struct ShellView: View {
             VStack(spacing: 0) {
                 if model.hasPending {
                     PendingBanner(
-                        onPreview: {},
+                        onPreview: { model.showPendingPreview = true },
                         onApply: { Task { await model.applyPending() } },
                         onDiscard: { Task { await model.discardPending() } }
                     )
@@ -48,6 +49,8 @@ struct ShellView: View {
         case .staticRoutes: StaticRoutesView(model: model)
         case .kernel: KernelRoutesView(model: model)
         case .interfaces: NetworkInterfacesView(model: model)
+        case .diagnostics: DiagnosticsView(model: model)
+        case .settings: SettingsView(model: model)
         }
     }
 }

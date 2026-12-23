@@ -16,7 +16,13 @@ struct RouteKitAppMain: App {
                     appDelegate.hasPending = { model.hasPending }
                     appDelegate.applyThenQuit = { await model.applyPendingForQuit() }
                     appDelegate.discardPending = { await model.discardPending() }
+                    appDelegate.showMenuBar = model.showMenuBar
                 }
+        }
+        MenuBarExtra(isInserted: $model.showMenuBar) {
+            MenuBarPanel(model: model)
+        } label: {
+            Image(systemName: "point.3.connected.trianglepath.dotted")
         }
     }
 
@@ -35,12 +41,16 @@ final class AppModel {
     var kernel: [KernelRouteEntry] = []
     var hasPending = false
     var lastError: String?
+    var showMenuBar = false
     var hideNoise = true
     var selection: SidebarItem = .staticRoutes
+    var diagnostic: RouteDiagnosticResult?
     var groups: [RouteGroup] = []
     var driftDiffs: [ExternalDriftDiff] = []
     var showDrift = false
     var showOrphanRebind = false
+    var showPendingPreview = false
+    var dataDir = ""
 
     func start() async {
         stubMode = DebugSupport.isStubRequested()
@@ -58,8 +68,11 @@ final class AppModel {
         kernel = await facade.kernelRoutes
         hasPending = await facade.hasPendingChanges()
         lastError = await facade.lastError
-        hideNoise = await facade.config.preferences.hideNoiseKernelRoutes
-        groups = await facade.config.groups
+        let config = await facade.config
+        showMenuBar = config.preferences.showMenuBarItem
+        hideNoise = config.preferences.hideNoiseKernelRoutes
+        groups = config.groups
+        dataDir = await facade.dataDirectoryPath()
     }
 
     func applyPending() async {
@@ -95,6 +108,8 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
     case staticRoutes
     case kernel
     case interfaces
+    case diagnostics
+    case settings
 
     var id: String { rawValue }
 
@@ -103,6 +118,8 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .staticRoutes: return Strings.sidebarStaticRoutes
         case .kernel: return Strings.sidebarKernel
         case .interfaces: return Strings.sidebarInterfaces
+        case .diagnostics: return Strings.sidebarDiagnostics
+        case .settings: return Strings.sidebarSettings
         }
     }
 
@@ -111,6 +128,8 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .staticRoutes: return "arrow.triangle.branch"
         case .kernel: return "tablecells"
         case .interfaces: return "network"
+        case .diagnostics: return "stethoscope"
+        case .settings: return "gearshape"
         }
     }
 }
