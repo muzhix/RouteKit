@@ -1,4 +1,5 @@
 import SwiftUI
+import RouteKitDomain
 
 struct ShellView: View {
     @Bindable var model: AppModel
@@ -11,19 +12,33 @@ struct ShellView: View {
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
-            VStack(alignment: .leading) {
-                if let error = model.lastError {
-                    Text(error).padding()
+            VStack(spacing: 0) {
+                if model.hasPending {
+                    PendingBanner(
+                        onPreview: {},
+                        onApply: { Task { await model.applyPending() } },
+                        onDiscard: { Task { await model.discardPending() } }
+                    )
                 }
-                switch model.selection {
-                case .staticRoutes:
-                    EmptyStateView(text: "M0 骨架：静态路由视图将在 M1 落地")
-                case .kernel:
-                    EmptyStateView(text: "M0 骨架：系统路由表将在 M1 落地")
-                case .interfaces:
-                    EmptyStateView(text: "M0 骨架：网络接口视图将在 M1 落地")
+                if let error = model.lastError {
+                    Text(error).foregroundStyle(RouteKitColor.orphanedService).padding(RouteKitSpacing.sm)
+                }
+                detail
+            }
+            .toolbar {
+                ToolbarItem {
+                    Button(Strings.refresh) { Task { await model.reload() } }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        switch model.selection {
+        case .staticRoutes: StaticRoutesView(model: model)
+        case .kernel: KernelRoutesView(model: model)
+        case .interfaces: NetworkInterfacesView(model: model)
         }
     }
 }

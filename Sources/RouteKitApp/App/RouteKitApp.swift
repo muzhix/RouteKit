@@ -8,11 +8,20 @@ struct RouteKitAppMain: App {
     @State private var model = AppModel()
 
     var body: some Scene {
-        WindowGroup(Strings.appName) {
+        WindowGroup(windowTitle) {
             ShellView(model: model)
                 .frame(minWidth: 960, minHeight: 600)
                 .task { await model.start() }
+                .onAppear {
+                    appDelegate.hasPending = { model.hasPending }
+                    appDelegate.applyThenQuit = { await model.applyPendingForQuit() }
+                    appDelegate.discardPending = { await model.discardPending() }
+                }
         }
+    }
+
+    private var windowTitle: String {
+        model.stubMode ? "\(Strings.appName) \(Strings.stubBadge)" : Strings.appName
     }
 }
 
@@ -22,8 +31,11 @@ final class AppModel {
     var facade: RouteKitFacade?
     var stubMode = false
     var services: [NetworkService] = []
+    var routes: [ReconciledRoute] = []
     var kernel: [KernelRouteEntry] = []
+    var hasPending = false
     var lastError: String?
+    var hideNoise = true
     var selection: SidebarItem = .staticRoutes
 
     func start() async {
@@ -38,8 +50,35 @@ final class AppModel {
         guard let facade else { return }
         await facade.refresh()
         services = await facade.services
+        routes = await facade.reconciledRoutes()
         kernel = await facade.kernelRoutes
+        hasPending = await facade.hasPendingChanges()
         lastError = await facade.lastError
+        hideNoise = await facade.config.preferences.hideNoiseKernelRoutes
+    }
+
+    func applyPending() async {
+        _ = await applyPendingForQuit()
+    }
+
+    func applyPendingForQuit() async -> Bool {
+        guard let facade else { return false }
+        let report = await facade.applyPendingChanges()
+        if let error = report.error { lastError = Strings.errorMessage(error) }
+        await reload()
+        return QuitApplyPolicy.shouldCompleteQuit(
+            userCancelled: report.userCancelled,
+            preflightFailed: report.preflightFailed,
+            serviceFailed: report.services.contains(where: { !$0.succeeded }),
+            hasError: report.error != nil
+        )
+    }
+
+    func discardPending() async {
+        guard let facade else { return }
+        await facade.discardPendingChanges()
+        await facade.refresh()
+        await reload()
     }
 }
 
