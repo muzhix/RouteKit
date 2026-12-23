@@ -1,0 +1,23 @@
+name: Package App
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  package:
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: swift --version
+      - name: Package RouteKit.app
+        run: ./scripts/package-app.sh --release
+      - name: Upload RouteKit.app
+        uses: actions/upload-artifact@v4
+        with:
+          name: RouteKit.app
+          path: dist/RouteKit.app
+          if-no-files-found: error

@@ -505,7 +505,7 @@ Sources/RouteKitApp/
 | **协调器全链路集成测试** | `RouteKitCoreTests` | 基于 Stub 的完整 Preflight 预检、外部漂移硬拦截（不触发提权）、跨双服务单次授权与部分失败隔离、离线服务读后校验通过、可逆回滚与回滚再撤销、菜单栏暂存冲突拦截 | 是 |
 | **真机冒烟验收** | `docs/ops/smoke-test-checklist.md` | 真实双网卡（Wi-Fi + 扩展坞）新增/启停/批量改网关/退出留存、终端外部修改触发漂移、拔出扩展坞离线编辑、VPN/TUN Fake-IP 域名诊断、单服务回滚 | 发布前人工必验 |
 
-所有 CI 必过门禁统一收敛在 `./scripts/check.sh`，GitHub Actions（`macos-14` / `macos-15` runner）直接调用 `./scripts/check.sh`，确保本地与 CI 零偏差。
+所有 CI 必过门禁统一收敛在 `./scripts/check.sh`，GitHub Actions（`macos-26-intel` runner）直接调用 `./scripts/check.sh`，确保本地与 CI 零偏差。
 
 ---
 
