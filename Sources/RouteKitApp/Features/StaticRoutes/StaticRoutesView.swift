@@ -29,7 +29,7 @@ struct StaticRoutesView: View {
                     Button("批量重绑孤儿路由") { model.showOrphanRebind = true }
                 }
             }
-            .padding(.horizontal)
+            .padding()
 
             let rows = filtered
             if rows.isEmpty {

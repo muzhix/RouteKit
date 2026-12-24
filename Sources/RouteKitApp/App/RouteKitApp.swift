@@ -54,6 +54,7 @@ final class AppModel {
     var warning: String?
     var showMenuBar = false
     var hideNoise = true
+    var snapshotRetentionCount = 50
     var selection: SidebarItem = .staticRoutes
     var diagnostic: RouteDiagnosticResult?
     var snapshots: [ConfigSnapshot] = []
@@ -92,6 +93,7 @@ final class AppModel {
         let config = await facade.config
         showMenuBar = config.preferences.showMenuBarItem
         hideNoise = config.preferences.hideNoiseKernelRoutes
+        snapshotRetentionCount = config.preferences.snapshotRetentionCount
         groups = config.groups
         dataDir = await facade.dataDirectoryPath()
         snapshots = (try? await facade.listSnapshots(serviceName: nil)) ?? []
