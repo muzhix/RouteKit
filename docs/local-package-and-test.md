@@ -7,7 +7,7 @@
 1. `./scripts/check.sh` 通过自动化门禁
 2. 需要看界面时用 `./scripts/dev-run.sh` 或 `./scripts/dev-run.sh --stub`
 3. 需要可双击运行的发布包时执行 `./scripts/package-app.sh --release`
-4. 对 `dist/RouteKit.app` 做产物检查；真机写入验收按 [`docs/ops/smoke-test-checklist.md`](./ops/smoke-test-checklist.md) 人工执行
+4. 对 `dist/RouteKit.app` 与 `dist/RouteKit-<ver>.dmg` 做产物检查；真机写入验收按 [`docs/ops/smoke-test-checklist.md`](./ops/smoke-test-checklist.md) 人工执行
 
 自动化测试全程使用 Stub：零 `sudo`、零管理员弹窗、不改本机真实网络配置。
 
@@ -43,9 +43,9 @@ command -v plutil codesign
 | 全量自动化验证 | `./scripts/check.sh` | 无独立安装包；通过即表示编译、边界、测试通过 |
 | 本地 Debug 运行 | `./scripts/dev-run.sh` | `.build/debug/RouteKit.app`，随后自动打开 |
 | 安全 UI 调试（Stub） | `./scripts/dev-run.sh --stub` | 同上，注入 Stub，不碰真机网络 |
-| 本地 Release 包 | `./scripts/package-app.sh --release` | `dist/RouteKit.app`（默认 ad-hoc 签名） |
+| 本地 Release 包 | `./scripts/package-app.sh --release` | `dist/RouteKit.app` 与 `dist/RouteKit-<ver>.dmg`（默认 ad-hoc 签名） |
 | 本地 Debug 包 | `./scripts/package-app.sh --debug` | `dist/RouteKit.app`（Debug 二进制，可配合 `--stub`） |
-| 通用二进制包 | `./scripts/package-app.sh --release --universal` | `dist/RouteKit.app`（arm64 + x86_64） |
+| 通用二进制包 | `./scripts/package-app.sh --release --universal` | `dist/RouteKit.app` 与 `dist/RouteKit-<ver>-universal.dmg`（arm64 + x86_64） |
 | 公证 DMG | 配置 `DEVELOPER_ID_APP` 与 `NOTARY_PROFILE` 后执行打包脚本 | `dist/RouteKit-<ver>-universal.dmg` |
 
 `dist/` 与 `.build/` 已加入 `.gitignore`，本地产物不会进入版本库。
@@ -155,14 +155,16 @@ Release 包即使传入 `--stub` 或设置了 `ROUTEKIT_USE_STUB=1`，仍会装�
 3. 组装 `dist/RouteKit.app`（`Contents/MacOS/RouteKit`、`Contents/Resources/`、`Contents/Info.plist`）
 4. 将版本写成 `0.1.0`（Build `1`）
 5. 未配置证书时执行 ad-hoc 签名：`codesign --force --deep --sign -`
+6. 生成安装 DMG：内含 `RouteKit.app` 与「应用程序」快捷方式，打开后可把应用拖进「应用程序」
 
 成功时输出类似：
 
 ```text
 ==> 构建 (release)
 ==> ad-hoc 签名
-WARN 未配置 DEVELOPER_ID_APP 与 NOTARY_PROFILE，跳过公证，交付本地 ad-hoc 包
-OK  产物: <仓库根>/dist/RouteKit.app
+==> 生成安装 DMG
+WARN 未配置 DEVELOPER_ID_APP 与 NOTARY_PROFILE，跳过公证，交付 ad-hoc DMG
+OK  产物: <仓库根>/dist/RouteKit-0.1.0.dmg
 ```
 
 ### 5.2 其他打包选项
@@ -219,6 +221,8 @@ lipo -info "$APP/Contents/MacOS/RouteKit"
 
 ```bash
 open dist/RouteKit.app
+# 或打开安装镜像，把 RouteKit 拖到「应用程序」
+open dist/RouteKit-0.1.0.dmg
 ```
 
 首次在本机打开 ad-hoc 包时，若 Gatekeeper 拦截，可在 Finder 中右键应用选择「打开」，或执行：
@@ -314,11 +318,11 @@ export NOTARY_PROFILE="<notary-profile-name>"
 
 1. 构建通用二进制
 2. 使用 Hardened Runtime 与时间戳做 Developer ID 签名
-3. 生成 `dist/RouteKit-0.1.0-universal.dmg`
+3. 生成带「应用程序」拖放窗口的 `dist/RouteKit-0.1.0-universal.dmg`
 4. `notarytool submit --wait` 并 `stapler staple`
 5. 写出 `dist/RouteKit-0.1.0-universal.dmg.sha256`
 
-只设置 `DEVELOPER_ID_APP`、不设置 `NOTARY_PROFILE` 时，会做 Developer ID 签名，但跳过公证，仍只交付 `dist/RouteKit.app`。
+只设置 `DEVELOPER_ID_APP`、不设置 `NOTARY_PROFILE` 时，会做 Developer ID 签名，但跳过公证，仍交付 DMG。
 
 公证依赖 Apple 账号与网络，本地日常打包测试不必走这一步。
 

@@ -5,6 +5,9 @@ on:
     tags:
       - "*"
 
+permissions:
+  contents: write
+
 jobs:
   package:
     runs-on: macos-26
@@ -14,10 +17,42 @@ jobs:
       - name: Toolchain
         run: swift --version
       - name: Package RouteKit.app
-        run: ./scripts/package-app.sh --release
-      - name: Upload RouteKit.app
+        run: ./scripts/package-app.sh --release --universal
+      - name: Verify installer DMG
+        run: |
+          set -euo pipefail
+          test -x dist/RouteKit.app/Contents/MacOS/RouteKit
+          codesign --verify --deep --strict dist/RouteKit.app
+          lipo -info dist/RouteKit.app/Contents/MacOS/RouteKit
+          dmg="dist/RouteKit-0.1.0-universal.dmg"
+          test -f "$dmg"
+          test -f "${dmg}.sha256"
+          hdiutil verify "$dmg"
+          (cd dist && shasum -a 256 -c "$(basename "$dmg").sha256")
+      - name: Collect release assets
+        run: |
+          set -euo pipefail
+          assets="dist/release-assets"
+          mkdir -p "$assets"
+          cp dist/RouteKit-0.1.0-universal.dmg dist/RouteKit-0.1.0-universal.dmg.sha256 "$assets/"
+      - name: Upload RouteKit DMG
         uses: actions/upload-artifact@v4
         with:
-          name: RouteKit.app
-          path: dist/RouteKit.app
+          name: RouteKit-${{ github.ref_name }}-macos
+          path: dist/release-assets/
           if-no-files-found: error
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          assets=(dist/release-assets/*)
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "${assets[@]}" --clobber
+          else
+            gh release create "$tag" "${assets[@]}" \
+              --title "$tag" \
+              --generate-notes \
+              --verify-tag
+          fi

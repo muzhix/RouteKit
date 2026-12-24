@@ -477,8 +477,8 @@ Sources/RouteKitApp/
 | 场景 | 产物形态 | 签名与分发流程 |
 | --- | --- | --- |
 | **本地开发调试** | `.build/debug/RouteKit.app` | `./scripts/dev-run.sh` 自动包装最小 `.app` Bundle（赋予正常 macOS 窗口焦点与菜单栏能力），无签名弹窗负担。 |
-| **个人自用 Release（V1.0 基线）** | `dist/RouteKit.app` | `./scripts/package-app.sh --release` 执行 `swift build -c release`、使用系统内置 `sips` + `iconutil` 从 `AppIcon.png` 生成 `AppIcon.icns`、组装 `Contents/{MacOS,Resources,Info.plist}` 并默认执行 ad-hoc `codesign --force --deep --sign -`。 |
-| **开源公开公证 Release（环境变量按需启用）** | `dist/RouteKit-<ver>-universal.dmg` | 当环境变量 `DEVELOPER_ID_APP` 与 `NOTARY_PROFILE` 已配置时，脚本自动启用通用二进制（`--arch arm64 --arch x86_64`）→ Developer ID `codesign --options runtime --timestamp` → `xcrun notarytool submit --wait` → `stapler staple` → DMG 与 SHA-256；未配置证书时不阻塞 V1.0 交付，自动降级为本地 ad-hoc 打包。 |
+| **个人自用 Release（V1.0 基线）** | `dist/RouteKit.app` 与 `dist/RouteKit-<ver>.dmg` | `./scripts/package-app.sh --release` 执行 `swift build -c release`、组装 `Contents/{MacOS,Resources,Info.plist}` 并默认执行 ad-hoc `codesign --force --deep --sign -`，再生成含 `RouteKit.app` 与「应用程序」快捷方式的安装 DMG。 |
+| **开源公开公证 Release（环境变量按需启用）** | `dist/RouteKit-<ver>-universal.dmg` | 当环境变量 `DEVELOPER_ID_APP` 与 `NOTARY_PROFILE` 已配置时，脚本自动启用通用二进制（`--arch arm64 --arch x86_64`）→ Developer ID `codesign --options runtime --timestamp` → 生成安装 DMG → `xcrun notarytool submit --wait` → `stapler staple` → SHA-256；未配置证书时不阻塞 V1.0 交付，自动降级为 ad-hoc 签名的安装 DMG。 |
 
 ### `Info.plist` 关键项
 

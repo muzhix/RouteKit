@@ -20,6 +20,107 @@ done
 require_cmd swift
 require_cmd plutil
 require_cmd codesign
+require_cmd hdiutil
+require_cmd ditto
+require_cmd osascript
+
+detach_volume() {
+  local mount="$1"
+  local attempt
+  for attempt in 1 2 3 4 5; do
+    if hdiutil detach "$mount" >/dev/null 2>&1; then
+      return 0
+    fi
+    sleep 1
+  done
+  hdiutil detach "$mount" -force >/dev/null
+}
+
+style_dmg_window() {
+  osascript <<'EOF'
+tell application "Finder"
+  tell disk "RouteKit"
+    open
+    delay 1
+    set current view of container window to icon view
+    set toolbar visible of container window to false
+    set statusbar visible of container window to false
+    set bounds of container window to {200, 120, 740, 460}
+    set viewOptions to icon view options of container window
+    set arrangement of viewOptions to not arranged
+    set icon size of viewOptions to 128
+    set text size of viewOptions to 12
+    set position of item "RouteKit.app" of container window to {150, 170}
+    set position of item "Applications" of container window to {390, 170}
+    close
+    delay 1
+    open
+    delay 1
+    set current view of container window to icon view
+    set toolbar visible of container window to false
+    set statusbar visible of container window to false
+    set bounds of container window to {200, 120, 740, 460}
+    set position of item "RouteKit.app" of container window to {150, 170}
+    set position of item "Applications" of container window to {390, 170}
+    update without registering applications
+    delay 2
+    set appPos to position of item "RouteKit.app" of container window
+    set appsPos to position of item "Applications" of container window
+    if (item 1 of appPos) is not 150 or (item 2 of appPos) is not 170 then
+      error "RouteKit.app 图标位置未写入"
+    end if
+    if (item 1 of appsPos) is not 390 or (item 2 of appsPos) is not 170 then
+      error "Applications 图标位置未写入"
+    end if
+    close
+  end tell
+end tell
+EOF
+}
+
+make_installer_dmg() {
+  local app="$1"
+  local dmg="$2"
+  local staging rw_dmg mount="/Volumes/RouteKit"
+
+  staging="$(mktemp -d "${TMPDIR:-/tmp}/routekit-dmg.XXXXXX")"
+  rw_dmg="$DIST/.RouteKit-rw.dmg"
+
+  if [[ -d "$mount" ]]; then
+    detach_volume "$mount"
+  fi
+
+  ditto "$app" "$staging/RouteKit.app"
+  ln -s /Applications "$staging/Applications"
+
+  rm -f "$rw_dmg" "$dmg" "${dmg}.sha256"
+  hdiutil create -volname RouteKit -srcfolder "$staging" -ov -fs HFS+ -format UDRW "$rw_dmg" >/dev/null
+  rm -rf "$staging"
+
+  hdiutil attach -readwrite -noverify -noautoopen "$rw_dmg" >/dev/null
+  [[ -d "$mount" ]] || die "未能挂载 DMG: $mount"
+  [[ -L "$mount/Applications" ]] || die "DMG 缺少 Applications 快捷方式"
+
+  if ! style_dmg_window; then
+    detach_volume "$mount" || true
+    die "无法布置 DMG 安装窗口"
+  fi
+  [[ -f "$mount/.DS_Store" ]] || {
+    detach_volume "$mount" || true
+    die "DMG 安装窗口布局未写入"
+  }
+
+  rm -rf "$mount/.fseventsd" "$mount/.Trashes" "$mount/.TemporaryItems"
+
+  sync
+  detach_volume "$mount"
+  hdiutil convert "$rw_dmg" -format UDZO -imagekey zlib-level=9 -ov -o "$dmg" >/dev/null
+  rm -f "$rw_dmg"
+  (
+    cd "$DIST"
+    shasum -a 256 "$(basename "$dmg")" > "$(basename "$dmg").sha256"
+  )
+}
 
 info "构建 ($CONFIG)"
 BUILD_ARGS=(-c "$CONFIG")
@@ -71,16 +172,26 @@ else
   codesign --force --deep --sign - "$APP"
 fi
 
-if [[ -n "${DEVELOPER_ID_APP:-}" && -n "${NOTARY_PROFILE:-}" ]]; then
-  DMG="$DIST/RouteKit-${VERSION}-universal.dmg"
-  rm -f "$DMG"
-  hdiutil create -volname RouteKit -srcfolder "$APP" -ov -format UDZO "$DMG"
-  xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait
-  xcrun stapler staple "$DMG"
-  shasum -a 256 "$DMG" | tee "$DMG.sha256"
-  ok "已公证: $DMG"
+if [[ "$CONFIG" == "release" ]]; then
+  if [[ "$UNIVERSAL" -eq 1 || ( -n "${DEVELOPER_ID_APP:-}" && -n "${NOTARY_PROFILE:-}" ) ]]; then
+    DMG="$DIST/RouteKit-${VERSION}-universal.dmg"
+  else
+    DMG="$DIST/RouteKit-${VERSION}.dmg"
+  fi
+  info "生成安装 DMG"
+  make_installer_dmg "$APP" "$DMG"
+  if [[ -n "${DEVELOPER_ID_APP:-}" && -n "${NOTARY_PROFILE:-}" ]]; then
+    xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait
+    xcrun stapler staple "$DMG"
+    (
+      cd "$DIST"
+      shasum -a 256 "$(basename "$DMG")" > "$(basename "$DMG").sha256"
+    )
+    ok "已公证: $DMG"
+  else
+    warn "未配置 DEVELOPER_ID_APP 与 NOTARY_PROFILE，跳过公证，交付 ad-hoc DMG"
+  fi
+  ok "产物: $DMG"
 else
-  warn "未配置 DEVELOPER_ID_APP 与 NOTARY_PROFILE，跳过公证，交付本地 ad-hoc 包"
+  ok "产物: $APP"
 fi
-
-ok "产物: $APP"

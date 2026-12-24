@@ -53,13 +53,15 @@ V1 管理 IPv4 永久静态路由。临时 `route add/delete` 路由、IPv6 静�
 
 需要 macOS 14 或更高版本，支持 Apple Silicon 与 Intel。
 
-从本仓库构建本地应用：
+从 [Releases](https://github.com/muzhix/RouteKit/releases) 下载 `RouteKit-*.dmg`，双击打开后，把 RouteKit 拖到「应用程序」。
+
+也可以从本仓库构建本地安装包：
 
 ```bash
 git clone https://github.com/muzhix/RouteKit.git
 cd RouteKit
 ./scripts/package-app.sh --release
-open dist/RouteKit.app
+open dist/RouteKit-0.1.0.dmg
 ```
 
 `package-app.sh` 需要 Xcode Command Line Tools（`swift`、`plutil`、`codesign`）。完整 Xcode 为可选项。默认产物使用 ad-hoc 签名。若首次打开被 Gatekeeper 拦截，可在 Finder 中右键应用并选择「打开」，或执行：
@@ -69,20 +71,13 @@ xattr -dr com.apple.quarantine dist/RouteKit.app
 open dist/RouteKit.app
 ```
 
-打包完成后，也可以把应用放到「应用程序」：
-
-```bash
-cp -R dist/RouteKit.app /Applications/
-open /Applications/RouteKit.app
-```
-
 Debug 包、通用二进制和可选的 Developer ID 公证，见 [docs/local-package-and-test.md](docs/local-package-and-test.md)。
 
 ## 快速开始
 
 ```bash
 ./scripts/package-app.sh --release
-open dist/RouteKit.app
+open dist/RouteKit-0.1.0.dmg
 ```
 
 然后：

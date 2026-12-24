@@ -53,13 +53,15 @@ V1 manages IPv4 persistent static routes. Temporary `route add/delete` entries, 
 
 macOS 14 or later. Apple Silicon and Intel are both supported.
 
-Build a local app from this repository:
+Download `RouteKit-*.dmg` from [Releases](https://github.com/muzhix/RouteKit/releases), open it, and drag RouteKit into Applications.
+
+You can also build a local installer from this repository:
 
 ```bash
 git clone https://github.com/muzhix/RouteKit.git
 cd RouteKit
 ./scripts/package-app.sh --release
-open dist/RouteKit.app
+open dist/RouteKit-0.1.0.dmg
 ```
 
 `package-app.sh` needs the Xcode Command Line Tools (`swift`, `plutil`, `codesign`). A full Xcode install is optional. The default package is ad-hoc signed. If Gatekeeper blocks the first launch, right-click the app in Finder and choose Open, or run:
@@ -69,20 +71,13 @@ xattr -dr com.apple.quarantine dist/RouteKit.app
 open dist/RouteKit.app
 ```
 
-To put the app in Applications after packaging:
-
-```bash
-cp -R dist/RouteKit.app /Applications/
-open /Applications/RouteKit.app
-```
-
 See [docs/local-package-and-test.md](docs/local-package-and-test.md) for Debug packages, universal binaries, and optional Developer ID notarization.
 
 ## Quick start
 
 ```bash
 ./scripts/package-app.sh --release
-open dist/RouteKit.app
+open dist/RouteKit-0.1.0.dmg
 ```
 
 Then:
