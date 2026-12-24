@@ -137,12 +137,14 @@ public enum NetworkSetupParser {
     }
 
     /// Fail-Closed: only exact empty-state copy yields [].
+    /// Disabled services prepend `(Please note: <service> is currently disabled)`.
     public static func parseAdditionalRoutes(_ stdout: String, exitCode: Int32) -> ParseOutcome<[SystemPersistentRoute]>
     {
         if exitCode != 0 {
             return .parseFailure(.parseAdditionalRoutesUnexpected(snippet: clip(stdout)))
         }
-        let trimmed = stdout.trimmingCharacters(in: .whitespacesAndNewlines)
+        let payload = droppingDisabledServiceNote(stdout)
+        let trimmed = payload.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
             return .parseFailure(.parseAdditionalRoutesUnexpected(snippet: clip(stdout)))
         }
@@ -152,7 +154,7 @@ public enum NetworkSetupParser {
         }
 
         var routes: [SystemPersistentRoute] = []
-        for rawLine in stdout.split(whereSeparator: \.isNewline) {
+        for rawLine in payload.split(whereSeparator: \.isNewline) {
             let line = rawLine.trimmingCharacters(in: .whitespaces)
             if line.isEmpty { continue }
             let parts = line.split(whereSeparator: { $0.isWhitespace }).map(String.init)
@@ -183,6 +185,27 @@ public enum NetworkSetupParser {
             return true
         }
         return false
+    }
+
+    public static func isDisabledServiceNote(_ line: String) -> Bool {
+        let prefix = "(Please note: "
+        let suffix = " is currently disabled)"
+        guard line.hasPrefix(prefix), line.hasSuffix(suffix) else { return false }
+        let name = line.dropFirst(prefix.count).dropLast(suffix.count)
+        return !name.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    static func droppingDisabledServiceNote(_ stdout: String) -> String {
+        let lines = stdout.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+        guard let firstIndex = lines.firstIndex(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty })
+        else {
+            return stdout
+        }
+        let first = String(lines[firstIndex]).trimmingCharacters(in: .whitespaces)
+        guard isDisabledServiceNote(first) else { return stdout }
+        return lines.enumerated().compactMap { index, line in
+            index == firstIndex ? nil : String(line)
+        }.joined(separator: "\n")
     }
 
     private static func clip(_ text: String) -> String {

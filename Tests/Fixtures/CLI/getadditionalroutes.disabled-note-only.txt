@@ -1,0 +1,1 @@
+(Please note: USB 10/100/1G/2.5G LAN is currently disabled)

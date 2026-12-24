@@ -84,6 +84,24 @@ struct ParserTests {
         case .success(let routes): #expect(routes.count == 2)
         case .parseFailure: Issue.record("multi")
         }
+        switch NetworkSetupParser.parseAdditionalRoutes(
+            try Fixture.load("getadditionalroutes.disabled-empty.txt"), exitCode: 0)
+        {
+        case .success(let routes): #expect(routes.isEmpty)
+        case .parseFailure: Issue.record("disabled empty")
+        }
+        switch NetworkSetupParser.parseAdditionalRoutes(
+            try Fixture.load("getadditionalroutes.disabled-multi.txt"), exitCode: 0)
+        {
+        case .success(let routes): #expect(routes.count == 2)
+        case .parseFailure: Issue.record("disabled multi")
+        }
+        switch NetworkSetupParser.parseAdditionalRoutes(
+            try Fixture.load("getadditionalroutes.disabled-note-only.txt"), exitCode: 0)
+        {
+        case .success: Issue.record("disabled note-only must fail closed")
+        case .parseFailure: break
+        }
     }
 
     @Test func netstatBSD() throws {

@@ -8,6 +8,7 @@
 - **实机（macOS 26.6.2，`LC_ALL=C`）**：`There are no additional IPv4 routes on Ethernet.`
 - **公开资料**：macOS 11 起同样使用 `There are no additional IPv4 routes on <service>.`
 - **决策**：Fail-Closed 原则不变；空态仅接受已知固定文案：现行 `There are no additional IPv4 routes on …. ` 与文档中的历史句式。其余输出一律 `.parseFailure`。
+- **补充（真机停用服务）**：`networksetup -getadditionalroutes` 在服务停用时会先输出 `(Please note: <service> is currently disabled)`，其后仍是空态文案或 `network mask gateway` 行。解析器仅剥离这一条已知提示，再按原 Fail-Closed 规则解析剩余输出。
 
 ## D2. 黄金样本脱敏
 
@@ -29,7 +30,7 @@
 
 ## D5. 本机拓扑限制
 
-实现环境仅有单一 `Ethernet (en0)` 服务，无停用服务、无中文服务名、无活跃 IPv4 `utun` 路由。双网卡、停用服务、中文名、BSD 简写与 `utun` 样本以实机格式为模板做脱敏 / 合成夹具。
+实现环境仅有单一 `Ethernet (en0)` 服务，无停用服务、无中文服务名、无活跃 IPv4 `utun` 路由。双网卡、停用服务、中文名、BSD 简写与 `utun` 样本以实机格式为模板做脱敏 / 合成夹具。后续真机复现确认：停用服务的 `-getadditionalroutes` / `-getinfo` 会前置 `(Please note: <service> is currently disabled)`；永久路由解析必须接受该提示行。
 
 ## D6. 分支命名
 
