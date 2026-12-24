@@ -12,6 +12,16 @@ struct ShellView: View {
                     .tag(item)
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
+            .safeAreaInset(edge: .top) {
+                HStack(spacing: RouteKitSpacing.sm) {
+                    BrandMarkView(size: 22)
+                    Text(Strings.appName)
+                        .font(.headline)
+                    Spacer()
+                }
+                .padding(.horizontal, RouteKitSpacing.md)
+                .padding(.vertical, RouteKitSpacing.sm)
+            }
         } detail: {
             VStack(spacing: 0) {
                 if model.hasPending {
@@ -57,6 +67,7 @@ struct ShellView: View {
                 }
             }
         }
+        .preferredColorScheme(model.appearanceStyle.preferredColorScheme)
     }
 
     @ViewBuilder

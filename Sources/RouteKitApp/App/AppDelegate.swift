@@ -12,6 +12,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
+        AppearanceController.startObserving()
+        AppearanceController.apply(.system)
         NSApp.activate(ignoringOtherApps: true)
         attachWindowDelegates()
     }

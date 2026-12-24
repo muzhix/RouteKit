@@ -39,7 +39,11 @@ macOS 14+ 原生桌面工具的视觉 Token、状态徽章与布局约定。实�
 
 ## 图标
 
-UI 图标一律使用 SF Symbols。应用图标由 `scripts/package-app.sh` 从 `Resources/Assets/AppIcon.png` 生成 `.icns`。
+功能图标一律使用 SF Symbols。品牌图标使用仓库 `icon/` 中的成品：浅色 / 深色应用图标、透明标志，以及菜单栏 `RouteKitTemplate`。`scripts/package-app.sh` 直接打包 `icon/ICNS/RouteKitLight.icns` 与 `RouteKitDark.icns`，不依赖 `actool`。
+
+## 外观
+
+设置提供浅色、深色、跟随系统三种外观，默认跟随系统。切换后窗口、菜单栏模板图标与程序坞图标一起更新；跟随系统时随系统外观变化。
 
 ## 调试态
 

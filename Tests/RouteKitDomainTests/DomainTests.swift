@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import RouteKitDomain
@@ -17,6 +18,22 @@ struct DomainTests {
         let a = try CIDRBlock(network: IPv4Address("172.18.0.0"), prefixLength: 16)
         let b = try CIDRBlock(network: IPv4Address("172.18.1.0"), prefixLength: 24)
         #expect(a.overlaps(b))
+    }
+
+    @Test func appearanceStyleDefaultsToSystemWhenMissing() throws {
+        let json = """
+            {"schemaVersion":1,"showMenuBarItem":false,"hideNoiseKernelRoutes":true,"snapshotRetentionCount":50}
+            """
+        let prefs = try JSONDecoder().decode(AppPreferences.self, from: Data(json.utf8))
+        #expect(prefs.appearanceStyle == .system)
+    }
+
+    @Test func appearanceStyleRoundTrip() throws {
+        var prefs = AppPreferences()
+        prefs.appearanceStyle = .dark
+        let data = try JSONEncoder().encode(prefs)
+        let decoded = try JSONDecoder().decode(AppPreferences.self, from: data)
+        #expect(decoded.appearanceStyle == .dark)
     }
 
     @Test func fakeIP() throws {

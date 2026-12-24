@@ -403,7 +403,7 @@ V1 写入域严格聚焦 **Persistent Static Route（永久静态路由）**；�
 | --- | --- | --- |
 | `ManagedRoute` | 本地配置存储 | `id`, `name`, `addressFamily`, `targetMode`, `network`, `prefixLength`, `subnetMask`, `gateway`, `serviceName`, `desiredEnabled`, `groupId`, `note`, `origin`, `createdAt`, `updatedAt` |
 | `RouteGroup` | 本地配置存储 | `id`, `name`, `sortOrder`, `colorTag` |
-| `AppPreferences` | 本地配置存储 | `schemaVersion`, `showMenuBarItem`（默认 `false`）, `hideNoiseKernelRoutes`, `snapshotRetentionCount` |
+| `AppPreferences` | 本地配置存储 | `schemaVersion`, `showMenuBarItem`（默认 `false`）, `hideNoiseKernelRoutes`, `snapshotRetentionCount`, `appearanceStyle`（`system` / `light` / `dark`，默认 `system`） |
 | `ConfigSnapshot` | 本地快照存储（单服务不可变） | `snapshotId`, `createdAt`, `triggerAction`（`apply`/`rollback`）, `serviceName`, `beforeSystemRoutes[]`, `afterSystemRoutes[]`, `localMetadataCopy`, `checksum` |
 | `AuditEntry` | 本地审计日志（追加写） | `auditId`, `timestamp`, `operation`, `serviceName`, `affectedRouteIds[]`, `snapshotId`, `outcome`（`succeeded`/`cancelled`/`failed`/`rolled_back`）, `errorSummary` |
 | `PendingChangeSet` | 运行时会话内存（不落盘） | `changesByService`, `baselineByService`, `stagedMetadataOverrides`, `createdAt` |

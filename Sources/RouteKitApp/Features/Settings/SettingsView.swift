@@ -1,4 +1,5 @@
 import AppKit
+import RouteKitDomain
 import SwiftUI
 
 struct SettingsView: View {
@@ -8,6 +9,19 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
+                HStack(spacing: RouteKitSpacing.md) {
+                    BrandMarkView(size: 36)
+                    Picker(Strings.appearanceStyle, selection: $model.appearanceStyle) {
+                        Text(Strings.appearanceSystem).tag(AppearanceStyle.system)
+                        Text(Strings.appearanceLight).tag(AppearanceStyle.light)
+                        Text(Strings.appearanceDark).tag(AppearanceStyle.dark)
+                    }
+                    .pickerStyle(.segmented)
+                    .onChange(of: model.appearanceStyle) { _, style in
+                        AppearanceController.apply(style)
+                        Task { await savePrefs() }
+                    }
+                }
                 Toggle(Strings.menuBarToggle, isOn: $model.showMenuBar)
                     .onChange(of: model.showMenuBar) { _, _ in
                         Task { await savePrefs() }
@@ -15,7 +29,7 @@ struct SettingsView: View {
             } header: {
                 Text(Strings.settingsSectionInterface)
             } footer: {
-                Text(Strings.menuBarToggleHint)
+                Text("\(Strings.appearanceStyleHint)\n\(Strings.menuBarToggleHint)")
             }
 
             Section {
@@ -89,6 +103,7 @@ struct SettingsView: View {
         prefs.showMenuBarItem = model.showMenuBar
         prefs.hideNoiseKernelRoutes = model.hideNoise
         prefs.snapshotRetentionCount = model.snapshotRetentionCount
+        prefs.appearanceStyle = model.appearanceStyle
         try? await facade.updatePreferences(prefs)
         await model.reload()
     }

@@ -63,5 +63,6 @@ struct StorageTests {
         let config = try JSONDecoder().decode(LocalConfig.self, from: data)
         #expect(config.schemaVersion == 1)
         #expect(config.routes.first?.spec.network.dotted == "172.18.0.0")
+        #expect(config.preferences.appearanceStyle == .system)
     }
 }

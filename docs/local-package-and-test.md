@@ -22,14 +22,14 @@
 | 可选 | Xcode.app 16+ | SwiftUI Canvas、Instruments |
 | 可选 | `swift-format`、`SwiftLint` | `check.sh` 会从 `PATH`、`xcrun` 与当前工具链查找；CLT 自带 `swift-format`。未安装不阻断门禁 |
 
-打包脚本还依赖系统自带命令：`swift`、`sips`、`iconutil`、`plutil`、`codesign`。
+打包脚本还依赖系统自带命令：`swift`、`plutil`、`codesign`。
 
 在仓库根目录确认环境：
 
 ```bash
 swift --version
 xcode-select -p
-command -v sips iconutil plutil codesign
+command -v plutil codesign
 ```
 
 期望 `swift --version` 显示 Swift 6.x，且上述命令均能找到。
@@ -151,7 +151,7 @@ Release 包即使传入 `--stub` 或设置了 `ROUTEKIT_USE_STUB=1`，仍会装�
 脚本会：
 
 1. `swift build -c release`
-2. 用 `sips` + `iconutil` 从 `Resources/Assets/AppIcon.png` 生成 `AppIcon.icns`
+2. 将 `icon/ICNS/RouteKitLight.icns` 写入 `AppIcon.icns`，并附带深色图标与品牌资源
 3. 组装 `dist/RouteKit.app`（`Contents/MacOS/RouteKit`、`Contents/Resources/`、`Contents/Info.plist`）
 4. 将版本写成 `0.1.0`（Build `1`）
 5. 未配置证书时执行 ad-hoc 签名：`codesign --force --deep --sign -`
@@ -329,8 +329,8 @@ export NOTARY_PROFILE="<notary-profile-name>"
 **`未找到构建产物 RouteKit`**  
 先单独执行 `swift build -c release`，确认 `.build/release/RouteKit` 或 `.build/apple/Products/Release/RouteKit` 存在。通用二进制有时会落到后者。
 
-**`缺少 .../Resources/Assets/AppIcon.png`**  
-打包依赖该 1024×1024 源图。确认文件在仓库中且未被删改路径。
+**`缺少 .../icon/ICNS/RouteKitLight.icns`**  
+打包依赖 `icon/` 中的成品 ICNS。确认浅色与深色图标都在仓库中且未被删改路径。
 
 **`缺少命令: sips` / `iconutil` / `codesign`**  
 这些命令来自 macOS 与 Command Line Tools。执行 `xcode-select --install`，或确认 `xcode-select -p` 指向有效的 CLT / Xcode。

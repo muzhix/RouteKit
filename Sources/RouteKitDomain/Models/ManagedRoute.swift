@@ -100,22 +100,63 @@ public struct RouteGroup: Hashable, Sendable, Codable, Equatable, Identifiable {
     }
 }
 
+public enum AppearanceStyle: String, Sendable, Codable, Equatable, CaseIterable, Hashable {
+    case system
+    case light
+    case dark
+}
+
 public struct AppPreferences: Hashable, Sendable, Codable, Equatable {
     public var schemaVersion: Int
     public var showMenuBarItem: Bool
     public var hideNoiseKernelRoutes: Bool
     public var snapshotRetentionCount: Int
+    public var appearanceStyle: AppearanceStyle
 
     public init(
         schemaVersion: Int = 1,
         showMenuBarItem: Bool = false,
         hideNoiseKernelRoutes: Bool = true,
-        snapshotRetentionCount: Int = 50
+        snapshotRetentionCount: Int = 50,
+        appearanceStyle: AppearanceStyle = .system
     ) {
         self.schemaVersion = schemaVersion
         self.showMenuBarItem = showMenuBarItem
         self.hideNoiseKernelRoutes = hideNoiseKernelRoutes
         self.snapshotRetentionCount = snapshotRetentionCount
+        self.appearanceStyle = appearanceStyle
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion
+        case showMenuBarItem
+        case hideNoiseKernelRoutes
+        case snapshotRetentionCount
+        case appearanceStyle
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
+        showMenuBarItem = try container.decodeIfPresent(Bool.self, forKey: .showMenuBarItem) ?? false
+        hideNoiseKernelRoutes = try container.decodeIfPresent(Bool.self, forKey: .hideNoiseKernelRoutes) ?? true
+        snapshotRetentionCount = try container.decodeIfPresent(Int.self, forKey: .snapshotRetentionCount) ?? 50
+        if let raw = try container.decodeIfPresent(String.self, forKey: .appearanceStyle),
+            let style = AppearanceStyle(rawValue: raw)
+        {
+            appearanceStyle = style
+        } else {
+            appearanceStyle = .system
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(schemaVersion, forKey: .schemaVersion)
+        try container.encode(showMenuBarItem, forKey: .showMenuBarItem)
+        try container.encode(hideNoiseKernelRoutes, forKey: .hideNoiseKernelRoutes)
+        try container.encode(snapshotRetentionCount, forKey: .snapshotRetentionCount)
+        try container.encode(appearanceStyle, forKey: .appearanceStyle)
     }
 }
 

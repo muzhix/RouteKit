@@ -11,6 +11,7 @@ struct RouteKitAppMain: App {
         WindowGroup(windowTitle) {
             ShellView(model: model)
                 .frame(minWidth: 960, minHeight: 600)
+                .preferredColorScheme(model.appearanceStyle.preferredColorScheme)
                 .task { await model.start() }
                 .onAppear {
                     appDelegate.hasPending = { model.hasPending }
@@ -19,18 +20,23 @@ struct RouteKitAppMain: App {
                     appDelegate.showMenuBar = model.showMenuBar
                     appDelegate.attachWindowDelegates()
                 }
+                .onChange(of: model.appearanceStyle) { _, style in
+                    AppearanceController.apply(style)
+                }
         }
         #if DEBUG
             MenuBarExtra(isInserted: $model.showMenuBar) {
                 MenuBarPanel(model: model)
+                    .preferredColorScheme(model.appearanceStyle.preferredColorScheme)
             } label: {
-                Image(systemName: "point.3.connected.trianglepath.dotted")
+                MenuBarBrandLabel()
             }
         #else
             MenuBarExtra(isInserted: $model.showMenuBar) {
                 MenuBarPanel(model: model)
+                    .preferredColorScheme(model.appearanceStyle.preferredColorScheme)
             } label: {
-                Image(systemName: "point.3.connected.trianglepath.dotted")
+                MenuBarBrandLabel()
             }
         #endif
     }
@@ -55,6 +61,7 @@ final class AppModel {
     var showMenuBar = false
     var hideNoise = true
     var snapshotRetentionCount = 50
+    var appearanceStyle: AppearanceStyle = .system
     var selection: SidebarItem = .staticRoutes
     var diagnostic: RouteDiagnosticResult?
     var snapshots: [ConfigSnapshot] = []
@@ -94,6 +101,8 @@ final class AppModel {
         showMenuBar = config.preferences.showMenuBarItem
         hideNoise = config.preferences.hideNoiseKernelRoutes
         snapshotRetentionCount = config.preferences.snapshotRetentionCount
+        appearanceStyle = config.preferences.appearanceStyle
+        AppearanceController.apply(appearanceStyle)
         groups = config.groups
         dataDir = await facade.dataDirectoryPath()
         snapshots = (try? await facade.listSnapshots(serviceName: nil)) ?? []

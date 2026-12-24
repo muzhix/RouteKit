@@ -40,6 +40,19 @@ developer_dir() {
   xcode-select -p 2>/dev/null || true
 }
 
+copy_brand_assets() {
+  local root="$1"
+  local dest="$2"
+  local brand="$root/Sources/RouteKitApp/Brand"
+  [[ -d "$brand" ]] || die "缺少 $brand"
+  mkdir -p "$dest/Brand"
+  cp "$brand/"* "$dest/Brand/"
+  cp "$brand/AppIconLight.png" "$dest/AppIconLight.png"
+  cp "$brand/AppIconDark.png" "$dest/AppIconDark.png"
+  cp "$brand/RouteKitTemplate.png" "$dest/RouteKitTemplate.png"
+  cp "$brand/RouteKitTemplate@2x.png" "$dest/RouteKitTemplate@2x.png"
+}
+
 # 在 PATH、xcrun 与当前工具链目录中查找可选开发工具。
 find_optional_tool() {
   local name="$1"

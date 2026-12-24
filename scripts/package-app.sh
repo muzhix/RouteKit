@@ -18,8 +18,6 @@ while [[ $# -gt 0 ]]; do
 done
 
 require_cmd swift
-require_cmd sips
-require_cmd iconutil
 require_cmd plutil
 require_cmd codesign
 
@@ -45,28 +43,13 @@ APP="$DIST/RouteKit.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-ICONSET="$DIST/AppIcon.iconset"
-rm -rf "$ICONSET"
-mkdir -p "$ICONSET"
-SRC="$ROOT/Resources/Assets/AppIcon.png"
-[[ -f "$SRC" ]] || die "缺少 $SRC"
-
-make_icon() {
-  local size="$1"
-  local name="$2"
-  sips -s format png -z "$size" "$size" "$SRC" --out "$ICONSET/$name" >/dev/null
-}
-make_icon 16 icon_16x16.png
-make_icon 32 diana.k@example.org
-make_icon 32 icon_32x32.png
-make_icon 64 ivan.p@example.net
-make_icon 128 icon_128x128.png
-make_icon 256 wendy.h@example.net
-make_icon 256 icon_256x256.png
-make_icon 512 wendy.h@example.net
-make_icon 512 icon_512x512.png
-make_icon 1024 walt.e@example.net
-iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+LIGHT_ICNS="$ROOT/icon/ICNS/RouteKitLight.icns"
+DARK_ICNS="$ROOT/icon/ICNS/RouteKitDark.icns"
+[[ -f "$LIGHT_ICNS" ]] || die "缺少 $LIGHT_ICNS"
+[[ -f "$DARK_ICNS" ]] || die "缺少 $DARK_ICNS"
+cp "$LIGHT_ICNS" "$APP/Contents/Resources/AppIcon.icns"
+cp "$DARK_ICNS" "$APP/Contents/Resources/AppIconDark.icns"
+copy_brand_assets "$ROOT" "$APP/Contents/Resources"
 
 cp "$BIN" "$APP/Contents/MacOS/RouteKit"
 chmod +x "$APP/Contents/MacOS/RouteKit"

@@ -38,6 +38,9 @@ let package = Package(
         .executableTarget(
             name: "RouteKitApp",
             dependencies: ["RouteKitCore", "RouteKitDomain"],
+            resources: [
+                .copy("Brand")
+            ],
             swiftSettings: strict
         ),
         .testTarget(

@@ -23,9 +23,13 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/RouteKit"
 # Expand Info.plist placeholders for local debug
 sed -e 's/0\.0\.0/0.0.0-dev/' "$ROOT/Resources/Info.plist.template" > "$APP/Contents/Info.plist"
-if [[ -f "$ROOT/Resources/Assets/AppIcon.png" ]]; then
-  cp "$ROOT/Resources/Assets/AppIcon.png" "$APP/Contents/Resources/AppIcon.png"
+if [[ -f "$ROOT/icon/ICNS/RouteKitLight.icns" ]]; then
+  cp "$ROOT/icon/ICNS/RouteKitLight.icns" "$APP/Contents/Resources/AppIcon.icns"
 fi
+if [[ -f "$ROOT/icon/ICNS/RouteKitDark.icns" ]]; then
+  cp "$ROOT/icon/ICNS/RouteKitDark.icns" "$APP/Contents/Resources/AppIconDark.icns"
+fi
+copy_brand_assets "$ROOT" "$APP/Contents/Resources"
 
 if [[ "$STUB" -eq 1 ]]; then
   export ROUTEKIT_USE_STUB=1
