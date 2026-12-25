@@ -34,3 +34,8 @@ enum RouteKitSpacing {
 enum RouteKitTypography {
     static let mono = Font.body.monospacedDigit()
 }
+
+enum RouteKitSettings {
+    /// 设置页内容上限。窗口再宽也不继续拉长标签与控件的间距。
+    static let contentMaxWidth: CGFloat = 720
+}

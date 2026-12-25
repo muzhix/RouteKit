@@ -37,6 +37,10 @@ macOS 14+ 原生桌面工具的视觉 Token、状态徽章与布局约定。实�
 
 `RouteStatusBadge` 按对账状态展示短标签：已生效、等待接口、已禁用、系统已有、外部漂移、服务缺失。
 
+## 设置页
+
+设置内容左对齐，宽度上限 `720`（`RouteKitSettings.contentMaxWidth`）。窗口横向拉宽时，分组卡片保持该上限，多出的空间留在右侧，避免标签与开关、步进器被拉到两端。数据目录路径使用卡片可用宽度，空间足够时单行展示。
+
 ## 图标
 
 功能图标一律使用 SF Symbols。品牌图标使用仓库 `icon/` 中的成品：浅色 / 深色应用图标、透明标志，以及菜单栏 `RouteKitTemplate`。`scripts/package-app.sh` 直接打包 `icon/ICNS/RouteKitLight.icns` 与 `RouteKitDark.icns`，不依赖 `actool`。
