@@ -38,6 +38,14 @@ public struct PendingChangeSet: Sendable, Equatable {
         }
     }
 
+    public mutating func replaceStagedRoutes(_ routes: [ManagedRoute]) {
+        stagedRoutes = routes
+    }
+
+    public mutating func updateDesired(service: String, desired: [SystemPersistentRoute]) {
+        desiredEnabledByService[service] = desired
+    }
+
     public mutating func discard(serviceName: String? = nil) {
         if let serviceName {
             desiredEnabledByService.removeValue(forKey: serviceName)

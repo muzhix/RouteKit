@@ -104,6 +104,7 @@ public actor RouteKitFacade {
     public private(set) var kernelRoutes: [KernelRouteEntry] = []
     public private(set) var systemRoutes: [String: [SystemPersistentRoute]] = [:]
     public private(set) var pending = PendingChangeSet()
+    private var pendingConfigSnapshot: [ManagedRoute]?
     public private(set) var lastError: String?
     public private(set) var configWarning: String?
     public private(set) var needsConfigRecovery = false
@@ -201,6 +202,7 @@ public actor RouteKitFacade {
         next.createdAt = clock.nowISO8601()
         next.updatedAt = next.createdAt
         if next.desiredEnabled {
+            capturePendingConfigSnapshotIfNeeded()
             try stageSystemChange(upserting: next)
         } else {
             config.routes.append(next)
@@ -213,6 +215,7 @@ public actor RouteKitFacade {
         next.updatedAt = clock.nowISO8601()
         let existing = config.routes.first(where: { $0.id == next.id })
         if next.desiredEnabled || existing?.desiredEnabled == true {
+            capturePendingConfigSnapshotIfNeeded()
             try stageSystemChange(upserting: next)
             return
         }
@@ -230,6 +233,7 @@ public actor RouteKitFacade {
                 var disabled = managed
                 disabled.desiredEnabled = false
                 disabled.updatedAt = clock.nowISO8601()
+                capturePendingConfigSnapshotIfNeeded()
                 try stageSystemChange(upserting: disabled)
                 config.routes.removeAll { $0.id == routeId }
             } else {
@@ -256,6 +260,7 @@ public actor RouteKitFacade {
                 createdAt: clock.nowISO8601(),
                 updatedAt: clock.nowISO8601()
             )
+            capturePendingConfigSnapshotIfNeeded()
             try stageSystemChange(upserting: adopted)
             config.routes.removeAll { $0.id == adopted.id }
         }
@@ -265,6 +270,7 @@ public actor RouteKitFacade {
         if var managed = config.routes.first(where: { $0.id == routeId }) {
             managed.desiredEnabled = enabled
             managed.updatedAt = clock.nowISO8601()
+            capturePendingConfigSnapshotIfNeeded()
             try stageSystemChange(upserting: managed)
             return
         }
@@ -287,6 +293,7 @@ public actor RouteKitFacade {
                 createdAt: clock.nowISO8601(),
                 updatedAt: clock.nowISO8601()
             )
+            capturePendingConfigSnapshotIfNeeded()
             try stageSystemChange(upserting: adopted)
         }
     }
@@ -362,6 +369,7 @@ public actor RouteKitFacade {
             return MultiServiceApplyReport(preflightFailed: true, error: .pendingConflict)
         }
         do {
+            capturePendingConfigSnapshotIfNeeded()
             try stageSystemChange(upserting: route)
         } catch {
             return MultiServiceApplyReport(preflightFailed: true, error: error as? RouteKitError)
@@ -370,7 +378,25 @@ public actor RouteKitFacade {
     }
 
     public func discardPendingChanges(serviceName: String? = nil) {
-        pending.discard(serviceName: serviceName)
+        if let serviceName {
+            restoreSnapshotRoutes(for: serviceName)
+            pending.discard(serviceName: serviceName)
+        } else {
+            restoreAllSnapshotRoutes()
+            pending.discard()
+        }
+        if pending.isEmpty {
+            pendingConfigSnapshot = nil
+        }
+    }
+
+    public func discardPendingChange(_ item: PendingChangeItem) {
+        capturePendingConfigSnapshotIfNeeded()
+        revertPendingChange(item)
+        refreshPendingService(item.serviceName)
+        if pending.isEmpty {
+            pendingConfigSnapshot = nil
+        }
     }
 
     public func hasPendingChanges() -> Bool { !pending.isEmpty }
@@ -478,6 +504,7 @@ public actor RouteKitFacade {
     }
 
     public func batchReplaceGateway(service: String, from: IPv4Address, to: IPv4Address) async throws {
+        capturePendingConfigSnapshotIfNeeded()
         for idx in config.routes.indices {
             if config.routes[idx].spec.serviceName == service && config.routes[idx].spec.gateway == from {
                 config.routes[idx].spec.gateway = to
@@ -491,6 +518,7 @@ public actor RouteKitFacade {
     }
 
     public func deleteRoutes(ids: [String]) async throws {
+        capturePendingConfigSnapshotIfNeeded()
         let removing = config.routes.filter { ids.contains($0.id) }
         config.routes.removeAll { ids.contains($0.id) }
         for route in removing where route.desiredEnabled {
@@ -608,23 +636,154 @@ public actor RouteKitFacade {
         }
     }
 
+    private func capturePendingConfigSnapshotIfNeeded() {
+        if pending.isEmpty && pendingConfigSnapshot == nil {
+            pendingConfigSnapshot = config.routes
+        }
+    }
+
+    private func restoreAllSnapshotRoutes() {
+        guard let snapshot = pendingConfigSnapshot else { return }
+        config.routes = snapshot
+    }
+
+    private func restoreSnapshotRoutes(for serviceName: String) {
+        guard let snapshot = pendingConfigSnapshot else { return }
+        config.routes.removeAll { $0.spec.serviceName == serviceName }
+        config.routes.append(contentsOf: snapshot.filter { $0.spec.serviceName == serviceName })
+    }
+
+    private func revertPendingChange(_ item: PendingChangeItem) {
+        let snapshot = pendingConfigSnapshot ?? []
+        let service = item.serviceName
+        let key = Self.persistentRouteKey(item.route)
+
+        func matches(_ route: ManagedRoute) -> Bool {
+            route.spec.serviceName == service && Self.managedRouteKey(route) == key
+        }
+
+        let relatedIds = Set(
+            (config.routes + pending.stagedRoutes + snapshot)
+                .filter { route in
+                    guard route.spec.serviceName == service else { return false }
+                    if matches(route) { return true }
+                    if let original = snapshot.first(where: { $0.id == route.id }) {
+                        return Self.managedRouteKey(original) == key
+                    }
+                    return false
+                }
+                .map(\.id)
+        )
+
+        for id in relatedIds {
+            if let original = snapshot.first(where: { $0.id == id }) {
+                if let idx = config.routes.firstIndex(where: { $0.id == id }) {
+                    config.routes[idx] = original
+                } else {
+                    config.routes.append(original)
+                }
+            } else {
+                config.routes.removeAll { $0.id == id }
+            }
+        }
+    }
+
+    private func refreshPendingService(_ service: String) {
+        rebuildStagedRoutes(for: service)
+        let desired = desiredPersistentRoutes(for: service)
+        let baseline = pending.baselineByService[service] ?? systemRoutes[service] ?? []
+        if DriftDetector.diff(baseline: baseline, current: desired, serviceName: service) == nil {
+            pending.discard(serviceName: service)
+            restoreSnapshotRoutes(for: service)
+            return
+        }
+        pending.updateDesired(service: service, desired: desired)
+    }
+
+    private func rebuildStagedRoutes(for service: String) {
+        let snapshot = pendingConfigSnapshot ?? []
+        var next = pending.stagedRoutes.filter { $0.spec.serviceName != service }
+        for route in config.routes where route.spec.serviceName == service {
+            let original = snapshot.first { $0.id == route.id }
+            if original != route {
+                next.append(route)
+            }
+        }
+        for original in snapshot where original.spec.serviceName == service {
+            if !config.routes.contains(where: { $0.id == original.id }) {
+                var disabled = original
+                disabled.desiredEnabled = false
+                next.append(disabled)
+            }
+        }
+        pending.replaceStagedRoutes(next)
+    }
+
     private func stageSystemChange(upserting route: ManagedRoute) throws {
+        capturePendingConfigSnapshotIfNeeded()
         if let idx = config.routes.firstIndex(where: { $0.id == route.id }) {
             config.routes[idx] = route
         } else {
             config.routes.append(route)
         }
         let service = route.spec.serviceName
-        let desired = enabledTriples(for: service)
+        let desired = desiredPersistentRoutes(for: service)
         let baseline = pending.baselineByService[service] ?? systemRoutes[service] ?? []
         pending.stage(service: service, desired: desired, baseline: baseline, routes: [route])
         if pending.createdAt.isEmpty { pending.createdAt = clock.nowISO8601() }
     }
 
-    private func enabledTriples(for service: String) -> [SystemPersistentRoute] {
-        config.routes
-            .filter { $0.desiredEnabled && $0.spec.serviceName == service }
-            .map(\.spec.persistentTriple)
+    /// 目标集合 = 基线中的系统已有路由，叠加本地托管意图。
+    /// macOS 按网络服务全量覆盖写入，未编辑/禁用的系统已有路由必须保留。
+    private func desiredPersistentRoutes(for service: String) -> [SystemPersistentRoute] {
+        let baseline = pending.baselineByService[service] ?? systemRoutes[service] ?? []
+        var desiredByKey: [String: SystemPersistentRoute] = [:]
+        for route in baseline {
+            desiredByKey[Self.persistentRouteKey(route)] = route
+        }
+
+        var intentsById: [String: ManagedRoute] = [:]
+        for route in pending.stagedRoutes where route.spec.serviceName == service {
+            intentsById[route.id] = route
+        }
+        for route in config.routes where route.spec.serviceName == service {
+            intentsById[route.id] = route
+        }
+
+        var enabledByKey: [String: ManagedRoute] = [:]
+        var managedKeys = Set<String>()
+        for route in intentsById.values {
+            let key = Self.managedRouteKey(route)
+            managedKeys.insert(key)
+            if route.desiredEnabled {
+                enabledByKey[key] = route
+            }
+        }
+
+        for key in managedKeys where enabledByKey[key] == nil {
+            desiredByKey.removeValue(forKey: key)
+        }
+        for (key, route) in enabledByKey {
+            desiredByKey[key] = route.spec.persistentTriple
+        }
+
+        return desiredByKey.values.sorted { lhs, rhs in
+            if lhs.network.rawValue != rhs.network.rawValue {
+                return lhs.network.rawValue < rhs.network.rawValue
+            }
+            if lhs.prefixLength != rhs.prefixLength {
+                return lhs.prefixLength < rhs.prefixLength
+            }
+            return lhs.gateway.rawValue < rhs.gateway.rawValue
+        }
+    }
+
+    private static func persistentRouteKey(_ route: SystemPersistentRoute) -> String {
+        "\(route.network.dotted)/\(route.prefixLength)"
+    }
+
+    private static func managedRouteKey(_ route: ManagedRoute) -> String {
+        "\(route.spec.network.dotted)/\(route.spec.prefixLength)"
     }
 
     private func apply(plansFrom pendingSet: PendingChangeSet, trigger: SnapshotTrigger = .apply) async
@@ -740,6 +899,9 @@ public actor RouteKitFacade {
             if ok {
                 pending.discard(serviceName: plan.serviceName)
             }
+        }
+        if pending.isEmpty {
+            pendingConfigSnapshot = nil
         }
         try? await store.saveConfig(config)
         try? await store.pruneSnapshots(retention: config.preferences.snapshotRetentionCount)

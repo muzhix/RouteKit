@@ -53,7 +53,6 @@ struct ShellView: View {
             }
             .sheet(isPresented: $model.showPendingPreview) {
                 PendingChangesView(model: model)
-                    .frame(minWidth: 560, minHeight: 420)
             }
             .sheet(isPresented: $model.showOrphanRebind) {
                 OrphanRebindView(model: model)

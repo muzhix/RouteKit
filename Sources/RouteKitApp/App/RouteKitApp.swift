@@ -151,6 +151,12 @@ final class AppModel {
         await facade.refresh()
         await reload()
     }
+
+    func discardPendingItem(_ item: PendingChangeItem) async {
+        guard let facade else { return }
+        await facade.discardPendingChange(item)
+        await reload()
+    }
 }
 
 enum SidebarItem: String, CaseIterable, Identifiable, Hashable {

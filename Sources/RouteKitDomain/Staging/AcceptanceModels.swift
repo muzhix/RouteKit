@@ -1,17 +1,72 @@
 import Foundation
 
+public enum PendingChangeKind: String, Sendable, Equatable {
+    case added
+    case removed
+    case modified
+}
+
+public struct PendingChangeItem: Sendable, Equatable, Identifiable {
+    public var id: String {
+        "\(serviceName)|\(kind.rawValue)|\(route.network.dotted)/\(route.prefixLength)"
+    }
+    public var serviceName: String
+    public var kind: PendingChangeKind
+    public var route: SystemPersistentRoute
+    public var previous: SystemPersistentRoute?
+
+    public init(
+        serviceName: String,
+        kind: PendingChangeKind,
+        route: SystemPersistentRoute,
+        previous: SystemPersistentRoute? = nil
+    ) {
+        self.serviceName = serviceName
+        self.kind = kind
+        self.route = route
+        self.previous = previous
+    }
+}
+
 public struct PendingServicePreview: Sendable, Equatable, Identifiable {
     public var id: String { serviceName }
     public var serviceName: String
     public var baseline: [SystemPersistentRoute]
     public var desired: [SystemPersistentRoute]
     public var diff: ExternalDriftDiff?
+    public var changes: [PendingChangeItem]
 
     public init(serviceName: String, baseline: [SystemPersistentRoute], desired: [SystemPersistentRoute]) {
         self.serviceName = serviceName
         self.baseline = baseline
         self.desired = desired
-        self.diff = DriftDetector.diff(baseline: baseline, current: desired, serviceName: serviceName)
+        let diff = DriftDetector.diff(baseline: baseline, current: desired, serviceName: serviceName)
+        self.diff = diff
+        self.changes = Self.makeChanges(serviceName: serviceName, baseline: baseline, diff: diff)
+    }
+
+    private static func makeChanges(
+        serviceName: String, baseline: [SystemPersistentRoute], diff: ExternalDriftDiff?
+    ) -> [PendingChangeItem] {
+        guard let diff else { return [] }
+        func key(_ route: SystemPersistentRoute) -> String { "\(route.network.dotted)/\(route.prefixLength)" }
+        let baselineByKey = Dictionary(uniqueKeysWithValues: baseline.map { (key($0), $0) })
+        var items: [PendingChangeItem] = []
+        items.append(
+            contentsOf: diff.added.map {
+                PendingChangeItem(serviceName: serviceName, kind: .added, route: $0)
+            })
+        items.append(
+            contentsOf: diff.removed.map {
+                PendingChangeItem(serviceName: serviceName, kind: .removed, route: $0)
+            })
+        items.append(
+            contentsOf: diff.modified.map {
+                PendingChangeItem(
+                    serviceName: serviceName, kind: .modified, route: $0, previous: baselineByKey[key($0)]
+                )
+            })
+        return items
     }
 }
 
