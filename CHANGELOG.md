@@ -10,3 +10,4 @@
 - 验收补齐：损坏配置双恢复动作、关窗三态确认、待应用差异预览、导入差异预览、快照对比、孤儿批量重绑、内核表筛选
 - 品牌图标替换为浅色 / 深色成套资源；设置支持浅色、深色、跟随系统，默认跟随系统
 - Release 打包生成可拖放到「应用程序」的安装 DMG，并由 tag workflow 发布到 GitHub Release
+- 平台版本号收口到仓库根目录 `VERSION`，可用 `./scripts/bump-version.sh` 一键同步 DMG 文件名、`Info.plist` 与导出 `appVersion`

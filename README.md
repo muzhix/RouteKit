@@ -61,7 +61,7 @@ You can also build a local installer from this repository:
 git clone https://github.com/muzhix/RouteKit.git
 cd RouteKit
 ./scripts/package-app.sh --release
-open dist/RouteKit-0.1.0.dmg
+open dist/RouteKit-0.2.1.dmg
 ```
 
 `package-app.sh` needs the Xcode Command Line Tools (`swift`, `plutil`, `codesign`). A full Xcode install is optional. The default package is ad-hoc signed. If Gatekeeper blocks the first launch, right-click the app in Finder and choose Open, or run:
@@ -77,7 +77,7 @@ See [docs/local-package-and-test.md](docs/local-package-and-test.md) for Debug p
 
 ```bash
 ./scripts/package-app.sh --release
-open dist/RouteKit-0.1.0.dmg
+open dist/RouteKit-0.2.1.dmg
 ```
 
 Then:

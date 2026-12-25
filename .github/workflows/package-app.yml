@@ -24,7 +24,8 @@ jobs:
           test -x dist/RouteKit.app/Contents/MacOS/RouteKit
           codesign --verify --deep --strict dist/RouteKit.app
           lipo -info dist/RouteKit.app/Contents/MacOS/RouteKit
-          dmg="dist/RouteKit-0.1.0-universal.dmg"
+          version="$(awk -F= '/^VERSION=/{print $2}' VERSION)"
+          dmg="dist/RouteKit-${version}-universal.dmg"
           test -f "$dmg"
           test -f "${dmg}.sha256"
           hdiutil verify "$dmg"
@@ -32,9 +33,10 @@ jobs:
       - name: Collect release assets
         run: |
           set -euo pipefail
+          version="$(awk -F= '/^VERSION=/{print $2}' VERSION)"
           assets="dist/release-assets"
           mkdir -p "$assets"
-          cp dist/RouteKit-0.1.0-universal.dmg dist/RouteKit-0.1.0-universal.dmg.sha256 "$assets/"
+          cp "dist/RouteKit-${version}-universal.dmg" "dist/RouteKit-${version}-universal.dmg.sha256" "$assets/"
       - name: Upload RouteKit DMG
         uses: actions/upload-artifact@v4
         with:

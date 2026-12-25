@@ -32,6 +32,29 @@ repo_root() {
   printf '%s\n' "$ROOT_DIR"
 }
 
+# 从仓库根目录 VERSION 读取营销版本与 Build 号。成功时设置 APP_VERSION / APP_BUILD。
+load_app_version() {
+  local file="$ROOT_DIR/VERSION"
+  local line key value
+  [[ -f "$file" ]] || die "缺少版本文件: $file"
+  APP_VERSION=""
+  APP_BUILD=""
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line%%#*}"
+    line="${line#"${line%%[![:space:]]*}"}"
+    line="${line%"${line##*[![:space:]]}"}"
+    [[ -z "$line" ]] && continue
+    key="${line%%=*}"
+    value="${line#*=}"
+    case "$key" in
+      VERSION) APP_VERSION="$value" ;;
+      BUILD) APP_BUILD="$value" ;;
+    esac
+  done < "$file"
+  [[ "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "VERSION 非法: ${APP_VERSION:-<empty>}"
+  [[ "$APP_BUILD" =~ ^[1-9][0-9]*$ ]] || die "BUILD 非法: ${APP_BUILD:-<empty>}"
+}
+
 developer_dir() {
   if [[ -n "${DEVELOPER_DIR:-}" ]]; then
     printf '%s\n' "$DEVELOPER_DIR"

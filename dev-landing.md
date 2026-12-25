@@ -194,6 +194,7 @@ routekit/
 │   ├── check.sh                         # 唯一 CI 与本地验证入口（编译 + 边界 + 护栏 + 全量测试）
 │   ├── check-boundaries.sh              # 模块依赖与禁用导入自动化检查
 │   ├── check-design-guardrails.sh       # UI 设计 Token 与禁止裸调用静态检查
+│   ├── bump-version.sh                  # 一键同步平台版本号（VERSION / AppVersion / DMG 文件名）
 │   ├── dev-run.sh                       # 本地快速编译并启动调试实例
 │   └── package-app.sh                   # 组装标准 RouteKit.app Bundle 并执行签名
 ├── Sources/
@@ -462,6 +463,9 @@ Sources/RouteKitApp/
 
 # 3. 打包可双击运行的本地 Release RouteKit.app（含 Info.plist、sips/iconutil 生成的 .icns 与 ad-hoc 签名）
 ./scripts/package-app.sh --release
+
+# 4. 更新平台版本号（VERSION、导出 appVersion、Info.plist 与 DMG 文件名）
+./scripts/bump-version.sh <semver>
 ```
 
 ### 10.3 本地 Mock 与零特权测试策略
@@ -483,6 +487,7 @@ Sources/RouteKitApp/
 ### `Info.plist` 关键项
 
 - `CFBundleIdentifier`: `dev.routekit.app`
+- `CFBundleShortVersionString` / `CFBundleVersion`: 由仓库根目录 `VERSION` 提供，发版时用 `./scripts/bump-version.sh` 同步
 - `LSMinimumSystemVersion`: `14.0`
 - `NSAppleEventsUsageDescription`: 明确说明“用于调用系统原生管理员授权对话框修改 macOS 永久静态路由配置”。
 - `NSSupportsAutomaticTermination`: `false`（防止系统在存在未应用暂存变更时静默终止进程）。

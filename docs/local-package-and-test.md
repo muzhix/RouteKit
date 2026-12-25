@@ -6,8 +6,9 @@
 
 1. `./scripts/check.sh` 通过自动化门禁
 2. 需要看界面时用 `./scripts/dev-run.sh` 或 `./scripts/dev-run.sh --stub`
-3. 需要可双击运行的发布包时执行 `./scripts/package-app.sh --release`
-4. 对 `dist/RouteKit.app` 与 `dist/RouteKit-<ver>.dmg` 做产物检查；真机写入验收按 [`docs/ops/smoke-test-checklist.md`](./ops/smoke-test-checklist.md) 人工执行
+3. 发版前如需改版本号，执行 `./scripts/bump-version.sh <semver>`
+4. 需要可双击运行的发布包时执行 `./scripts/package-app.sh --release`
+5. 对 `dist/RouteKit.app` 与 `dist/RouteKit-<ver>.dmg` 做产物检查；真机写入验收按 [`docs/ops/smoke-test-checklist.md`](./ops/smoke-test-checklist.md) 人工执行
 
 自动化测试全程使用 Stub：零 `sudo`、零管理员弹窗、不改本机真实网络配置。
 
@@ -43,6 +44,7 @@ command -v plutil codesign
 | 全量自动化验证 | `./scripts/check.sh` | 无独立安装包；通过即表示编译、边界、测试通过 |
 | 本地 Debug 运行 | `./scripts/dev-run.sh` | `.build/debug/RouteKit.app`，随后自动打开 |
 | 安全 UI 调试（Stub） | `./scripts/dev-run.sh --stub` | 同上，注入 Stub，不碰真机网络 |
+| 更新平台版本号 | `./scripts/bump-version.sh <semver>` | 同步 `VERSION`、导出 `appVersion`、DMG 文件名与文档示例 |
 | 本地 Release 包 | `./scripts/package-app.sh --release` | `dist/RouteKit.app` 与 `dist/RouteKit-<ver>.dmg`（默认 ad-hoc 签名） |
 | 本地 Debug 包 | `./scripts/package-app.sh --debug` | `dist/RouteKit.app`（Debug 二进制，可配合 `--stub`） |
 | 通用二进制包 | `./scripts/package-app.sh --release --universal` | `dist/RouteKit.app` 与 `dist/RouteKit-<ver>-universal.dmg`（arm64 + x86_64） |
@@ -134,6 +136,16 @@ Release 包即使传入 `--stub` 或设置了 `ROUTEKIT_USE_STUB=1`，仍会装�
 
 ## 5. 本地打包
 
+发版或需要改应用版本号时，先更新仓库内平台版本：
+
+```bash
+./scripts/bump-version.sh <semver>
+./scripts/bump-version.sh --show
+./scripts/bump-version.sh --check
+```
+
+该脚本以仓库根目录 `VERSION` 为唯一版本源，同步 `AppVersion`、README / 打包文档中的 DMG 文件名。`package-app.sh` 与 GitHub Release workflow 在运行时读取 `VERSION`，因此 DMG 文件名和 `Info.plist` 中的 `CFBundleShortVersionString` / `CFBundleVersion` 会与代码内版本保持一致。
+
 ### 5.1 个人自用 Release 包（默认）
 
 在仓库根目录执行：
@@ -153,7 +165,7 @@ Release 包即使传入 `--stub` 或设置了 `ROUTEKIT_USE_STUB=1`，仍会装�
 1. `swift build -c release`
 2. 将 `icon/ICNS/RouteKitLight.icns` 写入 `AppIcon.icns`，并附带深色图标与品牌资源
 3. 组装 `dist/RouteKit.app`（`Contents/MacOS/RouteKit`、`Contents/Resources/`、`Contents/Info.plist`）
-4. 将版本写成 `0.1.0`（Build `1`）
+4. 从仓库根目录 `VERSION` 读取营销版本与 Build 号（当前为 `0.2.1` / Build `1`），写入 `Info.plist` 与 DMG 文件名
 5. 未配置证书时执行 ad-hoc 签名：`codesign --force --deep --sign -`
 6. 生成安装 DMG：内含 `RouteKit.app` 与「应用程序」快捷方式，打开后可把应用拖进「应用程序」
 
@@ -164,7 +176,7 @@ Release 包即使传入 `--stub` 或设置了 `ROUTEKIT_USE_STUB=1`，仍会装�
 ==> ad-hoc 签名
 ==> 生成安装 DMG
 WARN 未配置 DEVELOPER_ID_APP 与 NOTARY_PROFILE，跳过公证，交付 ad-hoc DMG
-OK  产物: <仓库根>/dist/RouteKit-0.1.0.dmg
+OK  产物: <仓库根>/dist/RouteKit-0.2.1.dmg
 ```
 
 ### 5.2 其他打包选项
@@ -209,7 +221,7 @@ lipo -info "$APP/Contents/MacOS/RouteKit"
 | 检查项 | 期望 |
 | --- | --- |
 | `CFBundleIdentifier` | `dev.routekit.app` |
-| `CFBundleShortVersionString` | `0.1.0` |
+| `CFBundleShortVersionString` | `0.2.1` |
 | `CFBundleVersion` | `1` |
 | `LSMinimumSystemVersion` | `14.0` |
 | 图标 | `Contents/Resources/AppIcon.icns` 存在 |
@@ -222,7 +234,7 @@ lipo -info "$APP/Contents/MacOS/RouteKit"
 ```bash
 open dist/RouteKit.app
 # 或打开安装镜像，把 RouteKit 拖到「应用程序」
-open dist/RouteKit-0.1.0.dmg
+open dist/RouteKit-0.2.1.dmg
 ```
 
 首次在本机打开 ad-hoc 包时，若 Gatekeeper 拦截，可在 Finder 中右键应用选择「打开」，或执行：
@@ -318,9 +330,9 @@ export NOTARY_PROFILE="<notary-profile-name>"
 
 1. 构建通用二进制
 2. 使用 Hardened Runtime 与时间戳做 Developer ID 签名
-3. 生成带「应用程序」拖放窗口的 `dist/RouteKit-0.1.0-universal.dmg`
+3. 生成带「应用程序」拖放窗口的 `dist/RouteKit-0.2.1-universal.dmg`
 4. `notarytool submit --wait` 并 `stapler staple`
-5. 写出 `dist/RouteKit-0.1.0-universal.dmg.sha256`
+5. 写出 `dist/RouteKit-0.2.1-universal.dmg.sha256`
 
 只设置 `DEVELOPER_ID_APP`、不设置 `NOTARY_PROFILE` 时，会做 Developer ID 签名，但跳过公证，仍交付 DMG。
 

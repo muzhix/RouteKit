@@ -155,8 +155,9 @@ copy_brand_assets "$ROOT" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/RouteKit"
 chmod +x "$APP/Contents/MacOS/RouteKit"
 
-VERSION="0.1.0"
-BUILD="1"
+load_app_version
+VERSION="$APP_VERSION"
+BUILD="$APP_BUILD"
 sed -e "s/0\\.0\\.0/${VERSION}/" -e "s/<string>0<\\/string>/<string>${BUILD}<\\/string>/" \
   "$ROOT/Resources/Info.plist.template" > "$APP/Contents/Info.plist"
 # The template uses 0.0.0 and 0; rewrite keys explicitly for reliability

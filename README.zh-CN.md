@@ -61,7 +61,7 @@ V1 管理 IPv4 永久静态路由。临时 `route add/delete` 路由、IPv6 静�
 git clone https://github.com/muzhix/RouteKit.git
 cd RouteKit
 ./scripts/package-app.sh --release
-open dist/RouteKit-0.1.0.dmg
+open dist/RouteKit-0.2.1.dmg
 ```
 
 `package-app.sh` 需要 Xcode Command Line Tools（`swift`、`plutil`、`codesign`）。完整 Xcode 为可选项。默认产物使用 ad-hoc 签名。若首次打开被 Gatekeeper 拦截，可在 Finder 中右键应用并选择「打开」，或执行：
@@ -77,7 +77,7 @@ Debug 包、通用二进制和可选的 Developer ID 公证，见 [docs/local-pa
 
 ```bash
 ./scripts/package-app.sh --release
-open dist/RouteKit-0.1.0.dmg
+open dist/RouteKit-0.2.1.dmg
 ```
 
 然后：

@@ -551,7 +551,7 @@ public actor RouteKitFacade {
     public func exportBundle() -> ExportBundle {
         ExportBundle(
             exportedAt: clock.nowISO8601(),
-            appVersion: "0.1.0",
+            appVersion: AppVersion.marketing,
             groups: config.groups,
             routes: config.routes
         )

@@ -14,6 +14,9 @@ START="$(date +%s)"
 info "swift build (warnings-as-errors, Swift 6)"
 swift build -Xswiftc -warnings-as-errors
 
+info "版本一致性"
+bash "$ROOT/scripts/bump-version.sh" --check
+
 info "模块边界"
 bash "$ROOT/scripts/check-boundaries.sh"
 
