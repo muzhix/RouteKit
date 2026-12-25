@@ -9,74 +9,75 @@ struct StaticRoutesView: View {
     @State private var search = ""
     @State private var conflict: ValidationResult?
     @State private var pendingEnableId: String?
+    @State private var groupFilter: GroupFilter = .all
+    @State private var showNewGroup = false
+    @State private var newGroupName = ""
+    @State private var confirmDeleteGroup = false
+    @State private var metadataGroupId: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: RouteKitSpacing.md) {
-            HStack {
-                TextField("搜索", text: $search)
-                Button(Strings.addRoute) {
-                    draft = RouteDraft(serviceName: model.services.first?.serviceName ?? "")
-                    if let gw = model.services.first?.interfaceSnapshot.routerGateway {
-                        draft.gateway = gw.dotted
-                    }
-                    showEditor = true
-                }
-                Button("批量改网关") { showBatch = true }
-                Button(Strings.exportJSON) { exportBundle() }
-                Button(Strings.importJSON) { showImport = true }
-                Button("新建分组") { Task { await addGroup() } }
-                if model.routes.contains(where: { $0.status == .orphanedService }) {
-                    Button("批量重绑孤儿路由") { model.showOrphanRebind = true }
-                }
-            }
-            .padding()
+            toolbar
+                .padding(.horizontal)
+                .padding(.top)
 
             let rows = filtered
             if rows.isEmpty {
-                EmptyStateView(text: Strings.emptyRoutes)
+                EmptyStateView(text: emptyRoutesText)
             } else {
                 Table(rows) {
-                    TableColumn("名称") { row in Text(row.displayName) }
+                    TableColumn("名称") { row in
+                        Text(row.displayName).lineLimit(1)
+                    }
+                    .width(min: RouteKitTable.routeNameMin, ideal: RouteKitTable.routeNameIdeal)
                     TableColumn("网段") { row in
-                        Text(destination(row)).font(RouteKitTypography.mono)
+                        Text(destination(row)).font(RouteKitTypography.mono).lineLimit(1)
                     }
+                    .width(
+                        min: RouteKitTable.routeCIDRMin,
+                        ideal: RouteKitTable.routeCIDRIdeal,
+                        max: RouteKitTable.routeCIDRMax
+                    )
                     TableColumn("网关") { row in
-                        Text(gateway(row)).font(RouteKitTypography.mono)
+                        Text(gateway(row)).font(RouteKitTypography.mono).lineLimit(1)
                     }
-                    TableColumn("服务") { row in Text(row.serviceName) }
-                    TableColumn("状态") { row in RouteStatusBadge(status: row.status) }
+                    .width(
+                        min: RouteKitTable.routeGatewayMin,
+                        ideal: RouteKitTable.routeGatewayIdeal,
+                        max: RouteKitTable.routeGatewayMax
+                    )
+                    TableColumn("服务") { row in
+                        Text(row.serviceName).lineLimit(1)
+                    }
+                    .width(
+                        min: RouteKitTable.routeServiceMin,
+                        ideal: RouteKitTable.routeServiceIdeal,
+                        max: RouteKitTable.routeServiceMax
+                    )
+                    TableColumn(Strings.group) { row in
+                        Text(groupName(row)).lineLimit(1)
+                    }
+                    .width(
+                        min: RouteKitTable.routeGroupMin,
+                        ideal: RouteKitTable.routeGroupIdeal,
+                        max: RouteKitTable.routeGroupMax
+                    )
+                    TableColumn("状态") { row in
+                        RouteStatusBadge(status: row.status)
+                    }
+                    .width(
+                        min: RouteKitTable.routeStatusMin,
+                        ideal: RouteKitTable.routeStatusIdeal,
+                        max: RouteKitTable.routeStatusMax
+                    )
                     TableColumn("操作") { row in
-                        HStack {
-                            if row.status == .unmanagedDiscovered || row.status == .disabled || row.status == .active
-                                || row.status == .configuredInactive
-                            {
-                                Button(
-                                    row.managed?.desiredEnabled == true || row.status == .unmanagedDiscovered
-                                        ? "禁用" : "启用"
-                                ) {
-                                    Task { await toggle(row) }
-                                }
-                            }
-                            if row.status == .orphanedService {
-                                Button("重绑") { Task { await rebind(row) } }
-                            }
-                            if row.status == .drifted {
-                                Button("以系统为准") { Task { await model.reload() } }
-                            }
-                            if let managed = row.managed {
-                                Button("编辑") { beginEdit(managed) }
-                                Button("改备注") {
-                                    metadataRoute = managed
-                                    metadataNote = managed.note
-                                    metadataName = managed.name
-                                }
-                                Button("删除") { Task { await delete(row) } }
-                            } else if row.status == .unmanagedDiscovered {
-                                Button("编辑") { beginAdopt(row) }
-                                Button("删除") { Task { await delete(row) } }
-                            }
-                        }
+                        routeActions(row)
                     }
+                    .width(
+                        min: RouteKitTable.routeActionsMin,
+                        ideal: RouteKitTable.routeActionsIdeal,
+                        max: RouteKitTable.routeActionsMax
+                    )
                 }
             }
         }
@@ -87,6 +88,12 @@ struct StaticRoutesView: View {
             VStack(alignment: .leading, spacing: RouteKitSpacing.md) {
                 Text("编辑本地元数据").font(.title2)
                 TextField("名称", text: $metadataName)
+                Picker(Strings.group, selection: $metadataGroupId) {
+                    Text(Strings.ungrouped).tag(String?.none)
+                    ForEach(sortedGroups) { group in
+                        Text(group.name).tag(Optional(group.id))
+                    }
+                }
                 TextField("备注", text: $metadataNote)
                 HStack {
                     Button(Strings.cancel) { metadataRoute = nil }
@@ -96,7 +103,7 @@ struct StaticRoutesView: View {
                             try? await model.facade?.saveLocalMetadata(
                                 routeId: route.id,
                                 name: metadataName,
-                                groupId: route.groupId,
+                                groupId: metadataGroupId,
                                 note: metadataNote
                             )
                             metadataRoute = nil
@@ -116,6 +123,20 @@ struct StaticRoutesView: View {
         } message: {
             Text("同一服务已启用集合中该网段已存在，可一键互斥切换。")
         }
+        .sheet(isPresented: $showNewGroup) { newGroupSheet }
+        .alert(Strings.deleteGroup, isPresented: $confirmDeleteGroup) {
+            Button(Strings.cancel, role: .cancel) {}
+            Button(Strings.deleteGroup, role: .destructive) {
+                Task { await deleteSelectedGroup() }
+            }
+        } message: {
+            Text(Strings.deleteGroupMessage)
+        }
+        .onChange(of: model.groups) { _, groups in
+            if case .group(let id) = groupFilter, !groups.contains(where: { $0.id == id }) {
+                groupFilter = .all
+            }
+        }
     }
 
     @State private var metadataRoute: ManagedRoute?
@@ -127,12 +148,89 @@ struct StaticRoutesView: View {
     @State private var batchTo = ""
     @State private var batchService = ""
 
+    private var toolbar: some View {
+        HStack(spacing: RouteKitSpacing.sm) {
+            TextField("搜索", text: $search)
+                .textFieldStyle(.roundedBorder)
+                .frame(width: RouteKitToolbar.searchWidth)
+                .accessibilityLabel("搜索")
+
+            Picker(Strings.group, selection: $groupFilter) {
+                Text(Strings.allGroups).tag(GroupFilter.all)
+                Text(Strings.ungrouped).tag(GroupFilter.ungrouped)
+                ForEach(sortedGroups) { group in
+                    Text(group.name).tag(GroupFilter.group(group.id))
+                }
+            }
+            .pickerStyle(.menu)
+            .frame(maxWidth: RouteKitToolbar.groupFilterMaxWidth)
+            .fixedSize(horizontal: false, vertical: true)
+
+            if case .group = groupFilter {
+                Button(Strings.deleteGroup, role: .destructive) { confirmDeleteGroup = true }
+            }
+
+            Spacer(minLength: RouteKitSpacing.md)
+
+            Rectangle()
+                .fill(RouteKitColor.toolbarSeparator)
+                .frame(width: 1, height: RouteKitToolbar.dividerHeight)
+                .padding(.horizontal, RouteKitSpacing.xs)
+                .accessibilityHidden(true)
+
+            Button(Strings.addRoute) {
+                draft = RouteDraft(
+                    serviceName: model.services.first?.serviceName ?? "",
+                    groupId: selectedGroupId
+                )
+                if let gw = model.services.first?.interfaceSnapshot.routerGateway {
+                    draft.gateway = gw.dotted
+                }
+                showEditor = true
+            }
+            Button("批量改网关") { showBatch = true }
+            Button(Strings.exportJSON) { exportBundle() }
+            Button(Strings.importJSON) { showImport = true }
+            Button(Strings.newGroup) {
+                newGroupName = nextDefaultGroupName()
+                showNewGroup = true
+            }
+            if model.routes.contains(where: { $0.status == .orphanedService }) {
+                Button("批量重绑孤儿路由") { model.showOrphanRebind = true }
+            }
+        }
+    }
+
+    private var sortedGroups: [RouteGroup] {
+        model.groups.sorted { lhs, rhs in
+            if lhs.sortOrder != rhs.sortOrder { return lhs.sortOrder < rhs.sortOrder }
+            return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
+        }
+    }
+
+    private var selectedGroupId: String? {
+        if case .group(let id) = groupFilter { return id }
+        return nil
+    }
+
     private var filtered: [ReconciledRoute] {
-        if search.isEmpty { return model.routes }
-        return model.routes.filter {
-            $0.displayName.localizedCaseInsensitiveContains(search)
-                || $0.serviceName.localizedCaseInsensitiveContains(search)
-                || destination($0).contains(search)
+        let searched: [ReconciledRoute]
+        if search.isEmpty {
+            searched = model.routes
+        } else {
+            searched = model.routes.filter {
+                $0.displayName.localizedCaseInsensitiveContains(search)
+                    || $0.serviceName.localizedCaseInsensitiveContains(search)
+                    || destination($0).contains(search)
+            }
+        }
+        switch groupFilter {
+        case .all:
+            return searched
+        case .ungrouped:
+            return searched.filter { $0.managed?.groupId == nil }
+        case .group(let id):
+            return searched.filter { $0.managed?.groupId == id }
         }
     }
 
@@ -155,6 +253,12 @@ struct StaticRoutesView: View {
                 if let gw = model.services.first(where: { $0.serviceName == newValue })?.interfaceSnapshot.routerGateway
                 {
                     draft.gateway = gw.dotted
+                }
+            }
+            Picker(Strings.group, selection: $draft.groupId) {
+                Text(Strings.ungrouped).tag(String?.none)
+                ForEach(sortedGroups) { group in
+                    Text(group.name).tag(Optional(group.id))
                 }
             }
             TextField("备注", text: $draft.note)
@@ -190,6 +294,44 @@ struct StaticRoutesView: View {
         .onAppear { batchService = model.services.first?.serviceName ?? "" }
     }
 
+    @ViewBuilder
+    private func routeActions(_ row: ReconciledRoute) -> some View {
+        HStack(spacing: RouteKitSpacing.sm) {
+            if row.status == .unmanagedDiscovered || row.status == .disabled || row.status == .active
+                || row.status == .configuredInactive
+            {
+                Button(
+                    row.managed?.desiredEnabled == true || row.status == .unmanagedDiscovered
+                        ? "禁用" : "启用"
+                ) {
+                    Task { await toggle(row) }
+                }
+            }
+            if row.status == .orphanedService {
+                Button("重绑") { Task { await rebind(row) } }
+            }
+            if row.status == .drifted {
+                Button("以系统为准") { Task { await model.reload() } }
+            }
+            if let managed = row.managed {
+                Button("编辑") { beginEdit(managed) }
+                Button("改备注") {
+                    metadataRoute = managed
+                    metadataNote = managed.note
+                    metadataName = managed.name
+                    metadataGroupId = managed.groupId
+                }
+                Button("删除") { Task { await delete(row) } }
+            } else if row.status == .unmanagedDiscovered {
+                Button("编辑") { beginAdopt(row) }
+                Button("删除") { Task { await delete(row) } }
+            }
+        }
+        .buttonStyle(.borderless)
+        .lineLimit(1)
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
     private func destination(_ row: ReconciledRoute) -> String {
         if let spec = row.managed?.spec { return "\(spec.network.dotted)/\(spec.prefixLength)" }
         if let sys = row.systemRoute { return "\(sys.network.dotted)/\(sys.prefixLength)" }
@@ -218,7 +360,7 @@ struct StaticRoutesView: View {
             name: draft.name.isEmpty ? spec.network.dotted : draft.name,
             spec: spec,
             desiredEnabled: existing?.desiredEnabled ?? true,
-            groupId: existing?.groupId,
+            groupId: draft.groupId,
             note: draft.note,
             origin: existing?.origin ?? .userCreated,
             createdAt: existing?.createdAt ?? "",
@@ -299,7 +441,8 @@ struct StaticRoutesView: View {
             prefixOrMask: String(sys.prefixLength),
             gateway: sys.gateway.dotted,
             serviceName: row.serviceName,
-            desiredEnabled: true
+            desiredEnabled: true,
+            groupId: selectedGroupId
         )
         showEditor = true
     }
@@ -309,13 +452,80 @@ struct StaticRoutesView: View {
         await model.reload()
     }
 
-    private func addGroup() async {
-        try? await model.facade?.addGroup(name: "分组 \(model.groups.count + 1)")
-        await model.reload()
+    private var newGroupSheet: some View {
+        VStack(alignment: .leading, spacing: RouteKitSpacing.md) {
+            Text(Strings.newGroup).font(.title2)
+            TextField(Strings.groupName, text: $newGroupName)
+            HStack {
+                Button(Strings.cancel) { showNewGroup = false }
+                Spacer()
+                Button(Strings.create) { Task { await createGroup() } }
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding()
+        .frame(width: 360)
+        .onAppear {
+            if newGroupName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                newGroupName = nextDefaultGroupName()
+            }
+        }
+    }
+
+    private func nextDefaultGroupName() -> String {
+        var index = model.groups.count + 1
+        let names = Set(model.groups.map(\.name))
+        while names.contains("分组 \(index)") {
+            index += 1
+        }
+        return "分组 \(index)"
+    }
+
+    private func groupName(_ row: ReconciledRoute) -> String {
+        guard let id = row.managed?.groupId else { return "—" }
+        return model.groups.first(where: { $0.id == id })?.name ?? "—"
+    }
+
+    private func createGroup() async {
+        guard let facade = model.facade else { return }
+        do {
+            let group = try await facade.addGroup(name: newGroupName)
+            showNewGroup = false
+            await model.reload()
+            groupFilter = .group(group.id)
+        } catch {
+            model.lastError = (error as? RouteKitError).map(Strings.errorMessage) ?? String(describing: error)
+        }
+    }
+
+    private func deleteSelectedGroup() async {
+        guard case .group(let id) = groupFilter else { return }
+        do {
+            try await model.facade?.deleteGroup(id: id)
+            groupFilter = .all
+            await model.reload()
+        } catch {
+            model.lastError = (error as? RouteKitError).map(Strings.errorMessage) ?? String(describing: error)
+        }
+    }
+
+    private var emptyRoutesText: String {
+        switch groupFilter {
+        case .all:
+            return Strings.emptyRoutes
+        case .ungrouped, .group:
+            return Strings.emptyGroupRoutes
+        }
     }
 
     private func exportBundle() {
         // Export is handled through Core; UI writes via save panel in ImportExport. Here we just switch.
         showImport = true
     }
+}
+
+private enum GroupFilter: Hashable {
+    case all
+    case ungrouped
+    case group(String)
 }

@@ -580,9 +580,27 @@ public actor RouteKitFacade {
         try await store.saveConfig(config)
     }
 
-    public func addGroup(name: String) async throws {
-        let group = RouteGroup(id: ids.next(prefix: "grp_"), name: name, sortOrder: config.groups.count)
+    @discardableResult
+    public func addGroup(name: String) async throws -> RouteGroup {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw RouteKitError.io("分组名称不能为空") }
+        if config.groups.contains(where: { $0.name == trimmed }) {
+            throw RouteKitError.io("分组名称已存在")
+        }
+        let group = RouteGroup(id: ids.next(prefix: "grp_"), name: trimmed, sortOrder: config.groups.count)
         config.groups.append(group)
+        try await store.saveConfig(config)
+        return group
+    }
+
+    public func deleteGroup(id: String) async throws {
+        guard config.groups.contains(where: { $0.id == id }) else { return }
+        config.groups.removeAll { $0.id == id }
+        let now = clock.nowISO8601()
+        for idx in config.routes.indices where config.routes[idx].groupId == id {
+            config.routes[idx].groupId = nil
+            config.routes[idx].updatedAt = now
+        }
         try await store.saveConfig(config)
     }
 
