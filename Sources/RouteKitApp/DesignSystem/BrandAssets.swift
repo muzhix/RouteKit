@@ -50,8 +50,7 @@ enum BrandAssets {
     }
 
     private static func resourceURL(named name: String, extension ext: String) -> URL? {
-        let bundles = [Bundle.main, Bundle.module]
-        for bundle in bundles {
+        for bundle in resourceBundles {
             if let url = bundle.url(forResource: name, withExtension: ext) {
                 return url
             }
@@ -63,6 +62,32 @@ enum BrandAssets {
             }
         }
         return nil
+    }
+
+    /// 打包后的 `.app` 以 `Bundle.main` 为主；`swift run` 时再附带 SwiftPM 资源包。
+    /// 自行定位资源包，避免 `Bundle.module` 在包缺失时直接 fatalError。
+    private static var resourceBundles: [Bundle] {
+        var bundles = [Bundle.main]
+        var seen = Set(bundles.map(\.bundleURL))
+        for url in moduleBundleCandidates {
+            guard let bundle = Bundle(url: url), seen.insert(bundle.bundleURL).inserted else {
+                continue
+            }
+            bundles.append(bundle)
+        }
+        return bundles
+    }
+
+    private static var moduleBundleCandidates: [URL] {
+        let name = "RouteKit_RouteKitApp.bundle"
+        var urls = [Bundle.main.bundleURL.appendingPathComponent(name)]
+        if let resourceURL = Bundle.main.resourceURL {
+            urls.append(resourceURL.appendingPathComponent(name))
+        }
+        if let executableDir = Bundle.main.executableURL?.deletingLastPathComponent() {
+            urls.append(executableDir.appendingPathComponent(name))
+        }
+        return urls
     }
 }
 

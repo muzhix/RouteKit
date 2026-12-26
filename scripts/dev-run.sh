@@ -32,6 +32,8 @@ if [[ -f "$ROOT/icon/ICNS/RouteKitDark.icns" ]]; then
   cp "$ROOT/icon/ICNS/RouteKitDark.icns" "$APP/Contents/Resources/AppIconDark.icns"
 fi
 copy_brand_assets "$ROOT" "$APP/Contents/Resources"
+copy_swiftpm_resource_bundle "$BIN" "$APP"
+assert_packaged_resource_bundle "$APP"
 
 if [[ "$STUB" -eq 1 ]]; then
   export ROUTEKIT_USE_STUB=1

@@ -76,6 +76,88 @@ copy_brand_assets() {
   cp "$brand/RouteKitTemplate@2x.png" "$dest/RouteKitTemplate@2x.png"
 }
 
+swiftpm_resource_bundle_name() {
+  printf '%s\n' "RouteKit_RouteKitApp.bundle"
+}
+
+# 在构建产物旁及常见 SwiftPM 输出目录中查找 RouteKitApp 资源包。
+find_swiftpm_resource_bundle() {
+  local bin="$1"
+  local name dir candidate
+  name="$(swiftpm_resource_bundle_name)"
+  dir="$(cd "$(dirname "$bin")" && pwd)"
+  if [[ -d "$dir/$name" ]]; then
+    printf '%s\n' "$dir/$name"
+    return 0
+  fi
+  local search_dirs=()
+  case "$dir" in
+    *Release*|*release*)
+      search_dirs=(
+        "$ROOT_DIR/.build/release/$name"
+        "$ROOT_DIR/.build/apple/Products/Release/$name"
+        "$ROOT_DIR/.build/debug/$name"
+        "$ROOT_DIR/.build/apple/Products/Debug/$name"
+      )
+      ;;
+    *)
+      search_dirs=(
+        "$ROOT_DIR/.build/debug/$name"
+        "$ROOT_DIR/.build/apple/Products/Debug/$name"
+        "$ROOT_DIR/.build/release/$name"
+        "$ROOT_DIR/.build/apple/Products/Release/$name"
+      )
+      ;;
+  esac
+  for candidate in "${search_dirs[@]}"
+  do
+    if [[ -d "$candidate" ]]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  # 通用二进制可能落在其他 SwiftPM 输出目录；优先选与当前二进制同配置的资源包。
+  local found=""
+  local prefer=""
+  case "$dir" in
+    *Release*|*release*) prefer="Release|release" ;;
+    *Debug*|*debug*) prefer="Debug|debug" ;;
+  esac
+  while IFS= read -r candidate; do
+    if [[ -n "$prefer" && "$candidate" =~ $prefer ]]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+    [[ -z "$found" ]] && found="$candidate"
+  done < <(find "$ROOT_DIR/.build" -type d -name "$name" 2>/dev/null)
+  if [[ -n "$found" ]]; then
+    printf '%s\n' "$found"
+    return 0
+  fi
+  return 1
+}
+
+# 将 SwiftPM 资源包写入 Contents/Resources，保持标准 macOS .app 签名结构。
+copy_swiftpm_resource_bundle() {
+  local bin="$1"
+  local app="$2"
+  local name src
+  name="$(swiftpm_resource_bundle_name)"
+  src="$(find_swiftpm_resource_bundle "$bin")" || die "未找到 SwiftPM 资源包 $name"
+  [[ -d "$src/Brand" ]] || die "资源包缺少 Brand 目录: $src"
+  mkdir -p "$app/Contents/Resources"
+  rm -rf "$app/Contents/Resources/$name"
+  cp -R "$src" "$app/Contents/Resources/$name"
+}
+
+assert_packaged_resource_bundle() {
+  local app="$1"
+  local name
+  name="$(swiftpm_resource_bundle_name)"
+  [[ -d "$app/Contents/Resources/$name/Brand" ]] || die "打包结果缺少 $app/Contents/Resources/$name"
+  [[ -f "$app/Contents/Resources/$name/Brand/RouteKitMarkColor.png" ]] || die "资源包缺少品牌图: $app/Contents/Resources/$name"
+}
+
 # 在 PATH、xcrun 与当前工具链目录中查找可选开发工具。
 find_optional_tool() {
   local name="$1"

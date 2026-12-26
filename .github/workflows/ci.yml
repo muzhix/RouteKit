@@ -22,3 +22,10 @@ jobs:
         run: swift --version
       - name: Check
         run: ./scripts/check.sh
+      - name: Package debug app
+        run: ./scripts/package-app.sh --debug
+      - name: Verify packaged resource bundle
+        run: |
+          set -euo pipefail
+          test -d dist/RouteKit.app/Contents/Resources/RouteKit_RouteKitApp.bundle/Brand
+          test -f dist/RouteKit.app/Contents/Resources/RouteKit_RouteKitApp.bundle/Brand/RouteKitMarkColor.png

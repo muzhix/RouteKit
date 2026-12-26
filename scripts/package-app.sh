@@ -151,9 +151,11 @@ DARK_ICNS="$ROOT/icon/ICNS/RouteKitDark.icns"
 cp "$LIGHT_ICNS" "$APP/Contents/Resources/AppIcon.icns"
 cp "$DARK_ICNS" "$APP/Contents/Resources/AppIconDark.icns"
 copy_brand_assets "$ROOT" "$APP/Contents/Resources"
+copy_swiftpm_resource_bundle "$BIN" "$APP"
 
 cp "$BIN" "$APP/Contents/MacOS/RouteKit"
 chmod +x "$APP/Contents/MacOS/RouteKit"
+assert_packaged_resource_bundle "$APP"
 
 load_app_version
 VERSION="$APP_VERSION"

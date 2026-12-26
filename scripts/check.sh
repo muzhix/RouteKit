@@ -23,6 +23,10 @@ bash "$ROOT/scripts/check-boundaries.sh"
 info "设计护栏"
 bash "$ROOT/scripts/check-design-guardrails.sh"
 
+info "打包资源包"
+bash "$ROOT/scripts/package-app.sh" --debug
+assert_packaged_resource_bundle "$ROOT/dist/RouteKit.app"
+
 info "swift test"
 prepare_swift_testing_flags
 if [[ ${#SWIFT_TESTING_FLAGS[@]} -gt 0 ]]; then

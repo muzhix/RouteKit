@@ -123,7 +123,7 @@ swift test --filter RouteKitCoreTests
 `dev-run.sh` 会：
 
 1. `swift build`（Debug）
-2. 组装 `.build/debug/RouteKit.app`
+2. 组装 `.build/debug/RouteKit.app`，并复制 SwiftPM 资源包 `RouteKit_RouteKitApp.bundle`
 3. 用 `open` 启动
 
 `--stub` 会设置 `ROUTEKIT_USE_STUB=1`，并以 `--args --stub` 启动。Stub 装配仅在 **Debug** 构建中生效（`#if DEBUG`）。窗口标题应出现 `[STUB 调试模式]`，数据写入临时目录，不碰 `~/Library/Application Support/RouteKit/`。适合复现外部漂移、部分失败、服务缺失路由、Fake-IP 等界面态。
@@ -164,7 +164,7 @@ Release 包即使传入 `--stub` 或设置了 `ROUTEKIT_USE_STUB=1`，仍会装�
 
 1. `swift build -c release`
 2. 将 `icon/ICNS/RouteKitLight.icns` 写入 `AppIcon.icns`，并附带深色图标与品牌资源
-3. 组装 `dist/RouteKit.app`（`Contents/MacOS/RouteKit`、`Contents/Resources/`、`Contents/Info.plist`）
+3. 组装 `dist/RouteKit.app`（`Contents/MacOS/RouteKit`、`Contents/Resources/`、`Contents/Info.plist`），并复制 SwiftPM 资源包 `RouteKit_RouteKitApp.bundle` 到 `Contents/Resources/`
 4. 从仓库根目录 `VERSION` 读取营销版本与 Build 号（当前为 `0.2.1` / Build `1`），写入 `Info.plist` 与 DMG 文件名
 5. 未配置证书时执行 ad-hoc 签名：`codesign --force --deep --sign -`
 6. 生成安装 DMG：内含 `RouteKit.app` 与「应用程序」快捷方式，打开后可把应用拖进「应用程序」
@@ -202,6 +202,7 @@ APP=dist/RouteKit.app
 test -x "$APP/Contents/MacOS/RouteKit"
 test -f "$APP/Contents/Info.plist"
 test -f "$APP/Contents/Resources/AppIcon.icns"
+test -d "$APP/Contents/Resources/RouteKit_RouteKitApp.bundle/Brand"
 
 # Info.plist
 plutil -lint "$APP/Contents/Info.plist"
@@ -225,6 +226,7 @@ lipo -info "$APP/Contents/MacOS/RouteKit"
 | `CFBundleVersion` | `1` |
 | `LSMinimumSystemVersion` | `14.0` |
 | 图标 | `Contents/Resources/AppIcon.icns` 存在 |
+| SwiftPM 资源包 | `Contents/Resources/RouteKit_RouteKitApp.bundle` 存在 |
 | 默认签名 | ad-hoc（`Signature=adhoc`） |
 | 默认架构 | 与本机一致（Apple Silicon 一般为 `arm64`） |
 | `--universal` | `lipo -info` 同时包含 `arm64` 与 `x86_64` |

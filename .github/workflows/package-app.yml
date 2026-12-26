@@ -22,6 +22,8 @@ jobs:
         run: |
           set -euo pipefail
           test -x dist/RouteKit.app/Contents/MacOS/RouteKit
+          test -d dist/RouteKit.app/Contents/Resources/RouteKit_RouteKitApp.bundle/Brand
+          test -f dist/RouteKit.app/Contents/Resources/RouteKit_RouteKitApp.bundle/Brand/RouteKitMarkColor.png
           codesign --verify --deep --strict dist/RouteKit.app
           lipo -info dist/RouteKit.app/Contents/MacOS/RouteKit
           version="$(awk -F= '/^VERSION=/{print $2}' VERSION)"
