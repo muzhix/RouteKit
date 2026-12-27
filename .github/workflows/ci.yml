@@ -27,5 +27,6 @@ jobs:
       - name: Verify packaged resource bundle
         run: |
           set -euo pipefail
-          test -d dist/RouteKit.app/Contents/Resources/RouteKit_RouteKitApp.bundle/Brand
-          test -f dist/RouteKit.app/Contents/Resources/RouteKit_RouteKitApp.bundle/Brand/RouteKitMarkColor.png
+          # shellcheck source=scripts/lib.sh
+          source ./scripts/lib.sh
+          assert_packaged_resource_bundle "$PWD/dist/RouteKit.app"

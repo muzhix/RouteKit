@@ -23,6 +23,7 @@ require_cmd codesign
 require_cmd hdiutil
 require_cmd ditto
 require_cmd osascript
+require_cmd lipo
 
 detach_volume() {
   local mount="$1"
@@ -129,14 +130,25 @@ if [[ "$UNIVERSAL" -eq 1 || ( -n "${DEVELOPER_ID_APP:-}" && -n "${NOTARY_PROFILE
 fi
 swift build "${BUILD_ARGS[@]}"
 
-BIN="$ROOT/.build/${CONFIG}/RouteKit"
-if [[ ! -x "$BIN" ]]; then
-  # universal builds may land in apple/Products
-  if [[ -x "$ROOT/.build/apple/Products/Release/RouteKit" ]]; then
+BIN=""
+# --arch 通用二进制由 Xcode 产出，落在 apple/Products；不要误用先前单架构的 .build/release。
+if [[ "$UNIVERSAL" -eq 1 || ( -n "${DEVELOPER_ID_APP:-}" && -n "${NOTARY_PROFILE:-}" ) ]]; then
+  if [[ "$CONFIG" == "release" && -x "$ROOT/.build/apple/Products/Release/RouteKit" ]]; then
     BIN="$ROOT/.build/apple/Products/Release/RouteKit"
-  else
-    die "未找到构建产物 RouteKit"
+  elif [[ "$CONFIG" == "debug" && -x "$ROOT/.build/apple/Products/Debug/RouteKit" ]]; then
+    BIN="$ROOT/.build/apple/Products/Debug/RouteKit"
   fi
+fi
+if [[ -z "$BIN" && -x "$ROOT/.build/${CONFIG}/RouteKit" ]]; then
+  BIN="$ROOT/.build/${CONFIG}/RouteKit"
+fi
+if [[ -z "$BIN" && -x "$ROOT/.build/apple/Products/Release/RouteKit" ]]; then
+  BIN="$ROOT/.build/apple/Products/Release/RouteKit"
+fi
+[[ -n "$BIN" ]] || die "未找到构建产物 RouteKit"
+if [[ "$UNIVERSAL" -eq 1 || ( -n "${DEVELOPER_ID_APP:-}" && -n "${NOTARY_PROFILE:-}" ) ]]; then
+  lipo_info="$(lipo -info "$BIN")"
+  [[ "$lipo_info" == *arm64* && "$lipo_info" == *x86_64* ]] || die "通用构建产物不是 arm64+x86_64: $BIN ($lipo_info)"
 fi
 
 DIST="$ROOT/dist"

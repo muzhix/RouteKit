@@ -202,7 +202,9 @@ APP=dist/RouteKit.app
 test -x "$APP/Contents/MacOS/RouteKit"
 test -f "$APP/Contents/Info.plist"
 test -f "$APP/Contents/Resources/AppIcon.icns"
-test -d "$APP/Contents/Resources/RouteKit_RouteKitApp.bundle/Brand"
+# 单架构包为 bundle/Brand；--universal 包为 bundle/Contents/Resources/Brand
+source ./scripts/lib.sh
+assert_packaged_resource_bundle "$PWD/$APP"
 
 # Info.plist
 plutil -lint "$APP/Contents/Info.plist"
@@ -345,7 +347,10 @@ export NOTARY_PROFILE="<notary-profile-name>"
 ## 8. 常见问题
 
 **`未找到构建产物 RouteKit`**  
-先单独执行 `swift build -c release`，确认 `.build/release/RouteKit` 或 `.build/apple/Products/Release/RouteKit` 存在。通用二进制有时会落到后者。
+先单独执行 `swift build -c release`，确认 `.build/release/RouteKit` 或 `.build/apple/Products/Release/RouteKit` 存在。`--universal` 的通用二进制落在后者。
+
+**`资源包缺少 Brand 目录`**  
+单架构资源包把 `Brand` 放在 `RouteKit_RouteKitApp.bundle/Brand`；`--universal` 走 Xcode 构建，则在 `RouteKit_RouteKitApp.bundle/Contents/Resources/Brand`。打包脚本两种布局都接受。
 
 **`缺少 .../icon/ICNS/RouteKitLight.icns`**  
 打包依赖 `icon/` 中的成品 ICNS。确认浅色与深色图标都在仓库中且未被删改路径。

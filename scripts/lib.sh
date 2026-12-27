@@ -80,6 +80,21 @@ swiftpm_resource_bundle_name() {
   printf '%s\n' "RouteKit_RouteKitApp.bundle"
 }
 
+# 单架构 SwiftPM 把 Brand 放在资源包根目录；--arch 通用二进制走 Xcode，
+# 则落在标准 macOS bundle 的 Contents/Resources/Brand。
+swiftpm_resource_brand_dir() {
+  local bundle="$1"
+  if [[ -d "$bundle/Brand" ]]; then
+    printf '%s\n' "$bundle/Brand"
+    return 0
+  fi
+  if [[ -d "$bundle/Contents/Resources/Brand" ]]; then
+    printf '%s\n' "$bundle/Contents/Resources/Brand"
+    return 0
+  fi
+  return 1
+}
+
 # 在构建产物旁及常见 SwiftPM 输出目录中查找 RouteKitApp 资源包。
 find_swiftpm_resource_bundle() {
   local bin="$1"
@@ -144,7 +159,7 @@ copy_swiftpm_resource_bundle() {
   local name src
   name="$(swiftpm_resource_bundle_name)"
   src="$(find_swiftpm_resource_bundle "$bin")" || die "未找到 SwiftPM 资源包 $name"
-  [[ -d "$src/Brand" ]] || die "资源包缺少 Brand 目录: $src"
+  swiftpm_resource_brand_dir "$src" >/dev/null || die "资源包缺少 Brand 目录: $src"
   mkdir -p "$app/Contents/Resources"
   rm -rf "$app/Contents/Resources/$name"
   cp -R "$src" "$app/Contents/Resources/$name"
@@ -152,10 +167,12 @@ copy_swiftpm_resource_bundle() {
 
 assert_packaged_resource_bundle() {
   local app="$1"
-  local name
+  local name bundle brand_dir
   name="$(swiftpm_resource_bundle_name)"
-  [[ -d "$app/Contents/Resources/$name/Brand" ]] || die "打包结果缺少 $app/Contents/Resources/$name"
-  [[ -f "$app/Contents/Resources/$name/Brand/RouteKitMarkColor.png" ]] || die "资源包缺少品牌图: $app/Contents/Resources/$name"
+  bundle="$app/Contents/Resources/$name"
+  [[ -d "$bundle" ]] || die "打包结果缺少 $bundle"
+  brand_dir="$(swiftpm_resource_brand_dir "$bundle")" || die "打包结果缺少 Brand 目录: $bundle"
+  [[ -f "$brand_dir/RouteKitMarkColor.png" ]] || die "资源包缺少品牌图: $bundle"
 }
 
 # 在 PATH、xcrun 与当前工具链目录中查找可选开发工具。
