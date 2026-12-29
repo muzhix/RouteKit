@@ -5,6 +5,11 @@ on:
     tags:
       - "*"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, for example v0.2.2"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -14,7 +19,51 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 60
     steps:
+      - name: Resolve release tag
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            tag="${INPUT_TAG}"
+          else
+            tag="${GITHUB_REF_NAME}"
+          fi
+          tag="${tag#"${tag%%[![:space:]]*}"}"
+          tag="${tag%"${tag##*[![:space:]]}"}"
+          tag="${tag#refs/tags/}"
+          if [[ -z "$tag" ]]; then
+            echo "Release tag is required." >&2
+            exit 1
+          fi
+          if [[ "$tag" == *$'\n'* || "$tag" == *" "* ]]; then
+            echo "Release tag must not contain whitespace: ${tag}" >&2
+            exit 1
+          fi
+          if ! git check-ref-format "refs/tags/${tag}"; then
+            echo "Invalid release tag: ${tag}" >&2
+            exit 1
+          fi
+          echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
+
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Checkout existing release tag
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --tags origin "refs/tags/${RELEASE_TAG}" >/dev/null 2>&1; then
+            git fetch origin "refs/tags/${RELEASE_TAG}:refs/tags/${RELEASE_TAG}"
+            git checkout --detach "refs/tags/${RELEASE_TAG}"
+            echo "Packaging existing tag ${RELEASE_TAG} at $(git rev-parse HEAD)"
+          else
+            echo "Tag ${RELEASE_TAG} does not exist yet; packaging ${GITHUB_SHA}"
+          fi
+
       - name: Toolchain
         run: swift --version
       - name: Package RouteKit.app
@@ -44,22 +93,38 @@ jobs:
       - name: Upload RouteKit DMG
         uses: actions/upload-artifact@v4
         with:
-          name: RouteKit-${{ github.ref_name }}-macos
+          name: RouteKit-${{ steps.meta.outputs.tag }}-macos
           path: dist/release-assets/
           if-no-files-found: error
-      - name: Publish GitHub Release
-        if: github.ref_type == 'tag'
+      - name: Ensure release tag
         env:
-          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
         run: |
           set -euo pipefail
-          tag="${GITHUB_REF_NAME}"
-          assets=(dist/release-assets/*)
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" "${assets[@]}" --clobber
+          if git ls-remote --exit-code --tags origin "refs/tags/${RELEASE_TAG}" >/dev/null 2>&1; then
+            git fetch origin "refs/tags/${RELEASE_TAG}:refs/tags/${RELEASE_TAG}"
+            tagged="$(git rev-parse "refs/tags/${RELEASE_TAG}^{commit}")"
+            head="$(git rev-parse HEAD)"
+            if [[ "$tagged" != "$head" ]]; then
+              echo "Tag ${RELEASE_TAG} points to ${tagged}, but this run packaged ${head}." >&2
+              exit 1
+            fi
           else
-            gh release create "$tag" "${assets[@]}" \
-              --title "$tag" \
+            git tag "${RELEASE_TAG}"
+            git push origin "refs/tags/${RELEASE_TAG}"
+          fi
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          assets=(dist/release-assets/*)
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "${assets[@]}" --clobber
+          else
+            gh release create "$RELEASE_TAG" "${assets[@]}" \
+              --title "$RELEASE_TAG" \
               --generate-notes \
               --verify-tag
           fi
