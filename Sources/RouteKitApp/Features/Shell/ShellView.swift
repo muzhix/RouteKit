@@ -1,4 +1,5 @@
 import AppKit
+import RouteKitCore
 import RouteKitDomain
 import SwiftUI
 
@@ -22,6 +23,9 @@ struct ShellView: View {
                 }
                 .padding(.horizontal, RouteKitSpacing.md)
                 .padding(.vertical, RouteKitSpacing.sm)
+            }
+            .safeAreaInset(edge: .bottom) {
+                SidebarVersionLabel()
             }
         } detail: {
             VStack(spacing: 0) {
@@ -80,5 +84,22 @@ struct ShellView: View {
         case .snapshots: SnapshotsView(model: model)
         case .settings: SettingsView(model: model)
         }
+    }
+}
+
+/// 主窗口侧边栏左下角的当前应用版本。版本号本身与界面语言无关。
+private struct SidebarVersionLabel: View {
+    var body: some View {
+        HStack {
+            Text(AppVersion.displayedMarketing)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+                .textSelection(.enabled)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, RouteKitSpacing.md)
+        .padding(.vertical, RouteKitSpacing.sm)
+        .accessibilityLabel(AppVersion.displayedMarketing)
     }
 }

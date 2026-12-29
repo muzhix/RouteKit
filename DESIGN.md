@@ -71,6 +71,10 @@ macOS 14+ 原生桌面工具的视觉 Token、状态徽章与布局约定。实�
 
 设置提供浅色、深色、跟随系统三种外观，默认跟随系统。切换后窗口、菜单栏模板图标与程序坞图标一起更新；跟随系统时随系统外观变化。
 
+## 主界面版本
+
+主窗口侧边栏左下角以 `.caption`、次要标签色和 `.monospacedDigit()` 显示当前应用营销版本。版本号取自运行中 Bundle 的 `CFBundleShortVersionString`（由仓库根目录 `VERSION` 写入 Info.plist）；缺失或仍为模板占位时，回退到与 `VERSION` 同步的 `AppVersion.marketing`。展示版本号本身，不另造硬编码版本。
+
 ## 调试态
 
 `#if DEBUG` 且 `--stub` 时，窗口标题附加调试徽章：英文 `[STUB Debug Mode]`，中文 `[STUB 调试模式]`。

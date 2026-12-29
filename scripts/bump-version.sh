@@ -138,6 +138,16 @@ check_consistency() {
   require_absent "$ROOT/Sources/RouteKitCore/Public/RouteKitFacade.swift" 'appVersion: "' \
     "RouteKitFacade 仍写死 appVersion 字面量"
 
+  require_contains "$ROOT/Sources/RouteKitCore/Public/AppVersionDisplay.swift" "CFBundleShortVersionString" \
+    "主界面版本必须读取 Info.plist 的 CFBundleShortVersionString"
+  require_contains "$ROOT/Sources/RouteKitCore/Public/AppVersionDisplay.swift" "return marketing" \
+    "Info.plist 缺失时必须回退到 AppVersion.marketing"
+  require_contains "$ROOT/Sources/RouteKitApp/Features/Shell/ShellView.swift" "AppVersion.displayedMarketing" \
+    "主界面左下角必须展示 AppVersion.displayedMarketing"
+  if grep -E -q 'Text\("[0-9]+\.[0-9]+\.[0-9]+' "$ROOT/Sources/RouteKitApp/Features/Shell/ShellView.swift"; then
+    die "ShellView 仍写死版本号字面量"
+  fi
+
   require_contains "$ROOT/scripts/package-app.sh" "load_app_version" \
     "package-app.sh 必须从 VERSION 读取版本"
   if grep -E -q 'VERSION="[0-9]+\.[0-9]+\.[0-9]+"' "$ROOT/scripts/package-app.sh"; then

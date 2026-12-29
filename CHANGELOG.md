@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 主界面侧边栏左下角显示当前应用营销版本，版本号来自 Info.plist / `AppVersion`
 - M0：工程骨架、解析器黄金样本、`./scripts/check.sh` 与 CI
 - M1：拓扑 / 永久路由 / 内核表只读闭环与安全写入管线
 - M2：三态对账、漂移拦截、互斥切换与 JSON 导入导出
