@@ -165,7 +165,7 @@ Release 包即使传入 `--stub` 或设置了 `ROUTEKIT_USE_STUB=1`，仍会装�
 1. `swift build -c release`
 2. 将 `icon/ICNS/RouteKitLight.icns` 写入 `AppIcon.icns`，并附带深色图标与品牌资源
 3. 组装 `dist/RouteKit.app`（`Contents/MacOS/RouteKit`、`Contents/Resources/`、`Contents/Info.plist`），并复制 SwiftPM 资源包 `RouteKit_RouteKitApp.bundle` 到 `Contents/Resources/`
-4. 从仓库根目录 `VERSION` 读取营销版本与 Build 号（当前为 `0.2.3` / Build `1`），写入 `Info.plist` 与 DMG 文件名
+4. 从仓库根目录 `VERSION` 读取营销版本与 Build 号（当前为 `0.3.0` / Build `1`），写入 `Info.plist` 与 DMG 文件名
 5. 未配置证书时执行 ad-hoc 签名：`codesign --force --deep --sign -`
 6. 生成安装 DMG：内含 `RouteKit.app` 与「应用程序」快捷方式，打开后可把应用拖进「应用程序」
 
@@ -176,7 +176,7 @@ Release 包即使传入 `--stub` 或设置了 `ROUTEKIT_USE_STUB=1`，仍会装�
 ==> ad-hoc 签名
 ==> 生成安装 DMG
 WARN 未配置 DEVELOPER_ID_APP 与 NOTARY_PROFILE，跳过公证，交付 ad-hoc DMG
-OK  产物: <仓库根>/dist/RouteKit-0.2.3.dmg
+OK  产物: <仓库根>/dist/RouteKit-0.3.0.dmg
 ```
 
 ### 5.2 其他打包选项
@@ -224,7 +224,7 @@ lipo -info "$APP/Contents/MacOS/RouteKit"
 | 检查项 | 期望 |
 | --- | --- |
 | `CFBundleIdentifier` | `dev.routekit.app` |
-| `CFBundleShortVersionString` | `0.2.3` |
+| `CFBundleShortVersionString` | `0.3.0` |
 | `CFBundleVersion` | `1` |
 | `LSMinimumSystemVersion` | `14.0` |
 | 图标 | `Contents/Resources/AppIcon.icns` 存在 |
@@ -238,7 +238,7 @@ lipo -info "$APP/Contents/MacOS/RouteKit"
 ```bash
 open dist/RouteKit.app
 # 或打开安装镜像，把 RouteKit 拖到「应用程序」
-open dist/RouteKit-0.2.3.dmg
+open dist/RouteKit-0.3.0.dmg
 ```
 
 首次在本机打开 ad-hoc 包时，若 Gatekeeper 拦截，可在 Finder 中右键应用选择「打开」，或执行：
@@ -334,9 +334,9 @@ export NOTARY_PROFILE="<notary-profile-name>"
 
 1. 构建通用二进制
 2. 使用 Hardened Runtime 与时间戳做 Developer ID 签名
-3. 生成带「应用程序」拖放窗口的 `dist/RouteKit-0.2.3-universal.dmg`
+3. 生成带「应用程序」拖放窗口的 `dist/RouteKit-0.3.0-universal.dmg`
 4. `notarytool submit --wait` 并 `stapler staple`
-5. 写出 `dist/RouteKit-0.2.3-universal.dmg.sha256`
+5. 写出 `dist/RouteKit-0.3.0-universal.dmg.sha256`
 
 只设置 `DEVELOPER_ID_APP`、不设置 `NOTARY_PROFILE` 时，会做 Developer ID 签名，但跳过公证，仍交付 DMG。
 
