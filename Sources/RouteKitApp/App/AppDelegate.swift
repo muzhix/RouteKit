@@ -87,7 +87,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard hasPending() else { return nil }
         let alert = NSAlert()
         alert.messageText = Strings.pendingQuitMessage
-        alert.informativeText = "关闭窗口或退出前需要处理未应用的系统级变更。"
+        alert.informativeText = Strings.pendingQuitInformative
         alert.addButton(withTitle: Strings.quitApply)
         alert.addButton(withTitle: Strings.quitDiscard)
         alert.addButton(withTitle: Strings.cancel)

@@ -16,6 +16,7 @@ struct StaticRoutesView: View {
     @State private var metadataGroupId: String?
 
     var body: some View {
+        let _ = model.language
         VStack(alignment: .leading, spacing: RouteKitSpacing.md) {
             toolbar
                 .padding(.horizontal)
@@ -26,11 +27,11 @@ struct StaticRoutesView: View {
                 EmptyStateView(text: emptyRoutesText)
             } else {
                 Table(rows) {
-                    TableColumn("名称") { row in
+                    TableColumn(Strings.name) { row in
                         Text(row.displayName).lineLimit(1)
                     }
                     .width(min: RouteKitTable.routeNameMin, ideal: RouteKitTable.routeNameIdeal)
-                    TableColumn("网段") { row in
+                    TableColumn(Strings.cidr) { row in
                         Text(destination(row)).font(RouteKitTypography.mono).lineLimit(1)
                     }
                     .width(
@@ -38,7 +39,7 @@ struct StaticRoutesView: View {
                         ideal: RouteKitTable.routeCIDRIdeal,
                         max: RouteKitTable.routeCIDRMax
                     )
-                    TableColumn("网关") { row in
+                    TableColumn(Strings.gateway) { row in
                         Text(gateway(row)).font(RouteKitTypography.mono).lineLimit(1)
                     }
                     .width(
@@ -46,7 +47,7 @@ struct StaticRoutesView: View {
                         ideal: RouteKitTable.routeGatewayIdeal,
                         max: RouteKitTable.routeGatewayMax
                     )
-                    TableColumn("服务") { row in
+                    TableColumn(Strings.service) { row in
                         Text(row.serviceName).lineLimit(1)
                     }
                     .width(
@@ -62,7 +63,7 @@ struct StaticRoutesView: View {
                         ideal: RouteKitTable.routeGroupIdeal,
                         max: RouteKitTable.routeGroupMax
                     )
-                    TableColumn("状态") { row in
+                    TableColumn(Strings.status) { row in
                         RouteStatusBadge(status: row.status)
                     }
                     .width(
@@ -70,7 +71,7 @@ struct StaticRoutesView: View {
                         ideal: RouteKitTable.routeStatusIdeal,
                         max: RouteKitTable.routeStatusMax
                     )
-                    TableColumn("操作") { row in
+                    TableColumn(Strings.actions) { row in
                         routeActions(row)
                     }
                     .width(
@@ -86,19 +87,19 @@ struct StaticRoutesView: View {
         .sheet(isPresented: $showImport) { ImportExportView(model: model) }
         .sheet(item: $metadataRoute) { route in
             VStack(alignment: .leading, spacing: RouteKitSpacing.md) {
-                Text("编辑本地元数据").font(.title2)
-                TextField("名称", text: $metadataName)
+                Text(Strings.editLocalMetadata).font(.title2)
+                TextField(Strings.name, text: $metadataName)
                 Picker(Strings.group, selection: $metadataGroupId) {
                     Text(Strings.ungrouped).tag(String?.none)
                     ForEach(sortedGroups) { group in
                         Text(group.name).tag(Optional(group.id))
                     }
                 }
-                TextField("备注", text: $metadataNote)
+                TextField(Strings.note, text: $metadataNote)
                 HStack {
                     Button(Strings.cancel) { metadataRoute = nil }
                     Spacer()
-                    Button("保存") {
+                    Button(Strings.save) {
                         Task {
                             try? await model.facade?.saveLocalMetadata(
                                 routeId: route.id,
@@ -115,13 +116,13 @@ struct StaticRoutesView: View {
             .padding()
             .frame(width: 360)
         }
-        .alert("同网段冲突", isPresented: Binding(get: { conflict != nil }, set: { if !$0 { conflict = nil } })) {
+        .alert(Strings.duplicateConflictTitle, isPresented: Binding(get: { conflict != nil }, set: { if !$0 { conflict = nil } })) {
             Button(Strings.cancel, role: .cancel) { conflict = nil }
-            Button("禁用旧规则并启用新规则") {
+            Button(Strings.disableOldEnableNew) {
                 Task { await confirmSwitch() }
             }
         } message: {
-            Text("同一服务已启用集合中该网段已存在，可一键互斥切换。")
+            Text(Strings.duplicateConflictMessage)
         }
         .sheet(isPresented: $showNewGroup) { newGroupSheet }
         .alert(Strings.deleteGroup, isPresented: $confirmDeleteGroup) {
@@ -150,10 +151,10 @@ struct StaticRoutesView: View {
 
     private var toolbar: some View {
         HStack(spacing: RouteKitSpacing.sm) {
-            TextField("搜索", text: $search)
+            TextField(Strings.search, text: $search)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: RouteKitToolbar.searchWidth)
-                .accessibilityLabel("搜索")
+                .accessibilityLabel(Strings.search)
 
             Picker(Strings.group, selection: $groupFilter) {
                 Text(Strings.allGroups).tag(GroupFilter.all)
@@ -188,7 +189,7 @@ struct StaticRoutesView: View {
                 }
                 showEditor = true
             }
-            Button("批量改网关") { showBatch = true }
+            Button(Strings.batchReplaceGateway) { showBatch = true }
             Button(Strings.exportJSON) { exportBundle() }
             Button(Strings.importJSON) { showImport = true }
             Button(Strings.newGroup) {
@@ -196,7 +197,7 @@ struct StaticRoutesView: View {
                 showNewGroup = true
             }
             if model.routes.contains(where: { $0.status == .orphanedService }) {
-                Button("批量重绑孤儿路由") { model.showOrphanRebind = true }
+                Button(Strings.batchRebindOrphans) { model.showOrphanRebind = true }
             }
         }
     }
@@ -236,15 +237,15 @@ struct StaticRoutesView: View {
 
     private var editor: some View {
         VStack(alignment: .leading, spacing: RouteKitSpacing.md) {
-            Text(draft.editingRouteId == nil ? Strings.addRoute : "编辑路由").font(.title2)
-            TextField("名称", text: $draft.name)
-            Toggle("单个 IP", isOn: $draft.hostMode)
-            TextField("目标", text: $draft.targetText)
+            Text(draft.editingRouteId == nil ? Strings.addRoute : Strings.editRoute).font(.title2)
+            TextField(Strings.name, text: $draft.name)
+            Toggle(Strings.singleIP, isOn: $draft.hostMode)
+            TextField(Strings.target, text: $draft.targetText)
             if !draft.hostMode {
-                TextField("前缀或掩码", text: $draft.prefixOrMask)
+                TextField(Strings.prefixOrMask, text: $draft.prefixOrMask)
             }
-            TextField("网关", text: $draft.gateway)
-            Picker("网络服务", selection: $draft.serviceName) {
+            TextField(Strings.gateway, text: $draft.gateway)
+            Picker(Strings.networkService, selection: $draft.serviceName) {
                 ForEach(model.services) { service in
                     Text(service.serviceName).tag(service.serviceName)
                 }
@@ -261,7 +262,7 @@ struct StaticRoutesView: View {
                     Text(group.name).tag(Optional(group.id))
                 }
             }
-            TextField("备注", text: $draft.note)
+            TextField(Strings.note, text: $draft.note)
             HStack {
                 Button(Strings.cancel) { showEditor = false }
                 Spacer()
@@ -275,12 +276,12 @@ struct StaticRoutesView: View {
 
     private var batchSheet: some View {
         VStack(alignment: .leading) {
-            Picker("服务", selection: $batchService) {
+            Picker(Strings.service, selection: $batchService) {
                 ForEach(model.services) { Text($0.serviceName).tag($0.serviceName) }
             }
-            TextField("原网关", text: $batchFrom)
-            TextField("新网关", text: $batchTo)
-            Button("替换并暂存") {
+            TextField(Strings.previousGateway, text: $batchFrom)
+            TextField(Strings.newGateway, text: $batchTo)
+            Button(Strings.replaceAndStage) {
                 Task {
                     guard let from = IPv4Address.parse(batchFrom), let to = IPv4Address.parse(batchTo) else { return }
                     try? await model.facade?.batchReplaceGateway(service: batchService, from: from, to: to)
@@ -302,29 +303,29 @@ struct StaticRoutesView: View {
             {
                 Button(
                     row.managed?.desiredEnabled == true || row.status == .unmanagedDiscovered
-                        ? "禁用" : "启用"
+                        ? Strings.disable : Strings.enable
                 ) {
                     Task { await toggle(row) }
                 }
             }
             if row.status == .orphanedService {
-                Button("重绑") { Task { await rebind(row) } }
+                Button(Strings.rebind) { Task { await rebind(row) } }
             }
             if row.status == .drifted {
-                Button("以系统为准") { Task { await model.reload() } }
+                Button(Strings.useSystem) { Task { await model.reload() } }
             }
             if let managed = row.managed {
-                Button("编辑") { beginEdit(managed) }
-                Button("改备注") {
+                Button(Strings.edit) { beginEdit(managed) }
+                Button(Strings.editNote) {
                     metadataRoute = managed
                     metadataNote = managed.note
                     metadataName = managed.name
                     metadataGroupId = managed.groupId
                 }
-                Button("删除") { Task { await delete(row) } }
+                Button(Strings.delete) { Task { await delete(row) } }
             } else if row.status == .unmanagedDiscovered {
-                Button("编辑") { beginAdopt(row) }
-                Button("删除") { Task { await delete(row) } }
+                Button(Strings.edit) { beginAdopt(row) }
+                Button(Strings.delete) { Task { await delete(row) } }
             }
         }
         .buttonStyle(.borderless)
@@ -351,7 +352,7 @@ struct StaticRoutesView: View {
             return
         }
         guard !result.hasError, let spec = result.normalizedSpec else {
-            model.lastError = result.issues.first?.message
+            model.lastError = result.issues.first.map(Strings.validationMessage)
             return
         }
         let existing = draft.editingRouteId.flatMap { id in model.routes.first(where: { $0.id == id })?.managed }
@@ -475,10 +476,10 @@ struct StaticRoutesView: View {
     private func nextDefaultGroupName() -> String {
         var index = model.groups.count + 1
         let names = Set(model.groups.map(\.name))
-        while names.contains("分组 \(index)") {
+        while names.contains(Strings.defaultGroupName(index)) {
             index += 1
         }
-        return "分组 \(index)"
+        return Strings.defaultGroupName(index)
     }
 
     private func groupName(_ row: ReconciledRoute) -> String {

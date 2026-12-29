@@ -8,9 +8,10 @@ struct OrphanRebindView: View {
     @State private var target = ""
 
     var body: some View {
+        let _ = model.language
         VStack(alignment: .leading, spacing: RouteKitSpacing.md) {
-            Text("批量重绑服务缺失路由").font(.title2)
-            Text("这些托管路由绑定的网络服务已不存在，禁止直接启用。请选择目标服务后批量重绑，或删除记录。")
+            Text(Strings.orphanRebindTitle).font(.title2)
+            Text(Strings.orphanRebindHint)
                 .foregroundStyle(.secondary)
             List(orphans, selection: $selected) { row in
                 HStack {
@@ -21,17 +22,17 @@ struct OrphanRebindView: View {
                 }
                 .tag(row.id)
             }
-            Picker("重绑到", selection: $target) {
+            Picker(Strings.rebindTo, selection: $target) {
                 ForEach(model.services) { Text($0.serviceName).tag($0.serviceName) }
             }
             HStack {
                 Button(Strings.cancel) { dismiss() }
                 Spacer()
-                Button("删除所选") {
+                Button(Strings.deleteSelected) {
                     Task { await deleteSelected() }
                 }
                 .disabled(selected.isEmpty)
-                Button("批量重绑") {
+                Button(Strings.batchRebind) {
                     Task { await rebindSelected() }
                 }
                 .disabled(selected.isEmpty || target.isEmpty)

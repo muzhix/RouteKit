@@ -8,14 +8,15 @@ struct DiagnosticsView: View {
     @State private var probing = false
 
     var body: some View {
+        let _ = model.language
         VStack(alignment: .leading, spacing: RouteKitSpacing.md) {
             HStack {
                 TextField(Strings.diagnosticsPlaceholder, text: $input)
-                Button("查表") { Task { await lookup() } }
+                Button(Strings.lookup) { Task { await lookup() } }
                 Button(Strings.probe) { Task { await probe() } }
                     .disabled(model.diagnostic?.selectedIPv4 == nil || probing)
                 if probing {
-                    Button("取消探测") {
+                    Button(Strings.cancelProbe) {
                         Task { await model.facade?.cancelProbe() }
                     }
                 }
@@ -35,21 +36,24 @@ struct DiagnosticsView: View {
                         }
                     }
                 }
-                if let message = result.message { Text(message) }
+                if let message = Strings.diagnosticMessage(result) { Text(message) }
                 Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
-                    row("状态", result.status)
-                    row("目标", result.selectedIPv4?.dotted ?? "-")
-                    row("命中", result.matchedDestination ?? "-")
-                    row("网关", result.gateway ?? "-")
-                    row("接口", result.interfaceName ?? "-")
-                    row("服务", result.serviceName ?? "-")
-                    row("托管路由", result.matchedManagedRouteName ?? "-")
+                    row(Strings.diagStatus, Strings.diagnosticStatusLabel(result.status))
+                    row(Strings.diagTarget, result.selectedIPv4?.dotted ?? "-")
+                    row(Strings.diagHit, result.matchedDestination ?? "-")
+                    row(Strings.diagGateway, result.gateway ?? "-")
+                    row(Strings.diagInterface, result.interfaceName ?? "-")
+                    row(Strings.diagService, result.serviceName ?? "-")
+                    row(Strings.diagManagedRoute, result.matchedManagedRouteName ?? "-")
                 }
                 if let probe = result.probe {
-                    Text(probe.summary)
+                    Text(Strings.probeSummary(probe))
                     if probe.received == 0 && result.status == "matched" {
                         Text(
-                            "路由已匹配至 \(result.serviceName ?? "-") (\(result.interfaceName ?? "-"))，但目标无 ICMP 响应（可能禁 ping 或受防火墙限制）"
+                            Strings.icmpBlockedHint(
+                                service: result.serviceName ?? "-",
+                                interface: result.interfaceName ?? "-"
+                            )
                         )
                     }
                 }

@@ -8,17 +8,18 @@ struct KernelRoutesView: View {
     @State private var interfaceName: String?
 
     var body: some View {
+        let _ = model.language
         VStack {
             HStack {
-                TextField("搜索网段 / 网关 / 接口 / 服务", text: $search)
-                Picker("来源", selection: $origin) {
-                    Text("全部").tag(Optional<RouteOrigin>.none)
+                TextField(Strings.kernelSearchPlaceholder, text: $search)
+                Picker(Strings.origin, selection: $origin) {
+                    Text(Strings.allGroups).tag(Optional<RouteOrigin>.none)
                     ForEach(RouteOrigin.allCases, id: \.self) { item in
-                        Text(item.rawValue).tag(Optional(item))
+                        Text(Strings.originLabel(item)).tag(Optional(item))
                     }
                 }
-                Picker("接口", selection: $interfaceName) {
-                    Text("全部接口").tag(Optional<String>.none)
+                Picker(Strings.interfaceName, selection: $interfaceName) {
+                    Text(Strings.allInterfaces).tag(Optional<String>.none)
                     ForEach(interfaces, id: \.self) { name in
                         Text(name).tag(Optional(name))
                     }
@@ -30,12 +31,12 @@ struct KernelRoutesView: View {
             }
             .padding()
             Table(filtered) {
-                TableColumn("目标") { Text($0.destination).font(RouteKitTypography.mono) }
-                TableColumn("网关") { Text($0.gateway).font(RouteKitTypography.mono) }
-                TableColumn("接口") { Text($0.interfaceName) }
-                TableColumn("服务") { Text($0.serviceName ?? "-") }
-                TableColumn("标志") { Text($0.flags.joined()) }
-                TableColumn("来源") { Text($0.origin.rawValue) }
+                TableColumn(Strings.destination) { Text($0.destination).font(RouteKitTypography.mono) }
+                TableColumn(Strings.gateway) { Text($0.gateway).font(RouteKitTypography.mono) }
+                TableColumn(Strings.interfaceName) { Text($0.interfaceName) }
+                TableColumn(Strings.service) { Text($0.serviceName ?? "-") }
+                TableColumn(Strings.flags) { Text($0.flags.joined()) }
+                TableColumn(Strings.origin) { Text(Strings.originLabel($0.origin)) }
             }
         }
     }

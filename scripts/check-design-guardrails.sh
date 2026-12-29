@@ -20,6 +20,31 @@ if [[ -d "$FEATURES" ]]; then
   done < <(find "$FEATURES" -name '*.swift' -type f)
 fi
 
+info "检查 UI 文案收口到 Strings.swift"
+if ! python3 - "$APP" << 'PY'
+import pathlib, re, sys
+root = pathlib.Path(sys.argv[1])
+pattern = re.compile(r'"([^"\\]|\\.)*"')
+cjk = re.compile(r"[\u4e00-\u9fff]")
+failed = False
+for path in sorted(root.rglob("*.swift")):
+    if path.name == "Strings.swift":
+        continue
+    for idx, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        stripped = line.lstrip()
+        if stripped.startswith("//") or stripped.startswith("///"):
+            continue
+        for match in pattern.finditer(line):
+            if cjk.search(match.group(0)):
+                print(f"硬编码中文文案: {path}:{idx}:{line}")
+                failed = True
+if failed:
+    raise SystemExit(1)
+PY
+then
+  found=1
+fi
+
 info "检查 UI 层禁止导入 Storage/System 与裸子进程"
 while IFS= read -r file; do
   if grep -nE 'import[[:space:]]+RouteKitSystem|import[[:space:]]+RouteKitStorage|Process\(|NSAppleScript|FileManager\.default' "$file" >/dev/null 2>&1; then

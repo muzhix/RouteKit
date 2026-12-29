@@ -8,6 +8,7 @@ struct SnapshotsView: View {
     @State private var compare: SnapshotCompareResult?
 
     var body: some View {
+        let _ = model.language
         HSplitView {
             List(
                 model.snapshots,
@@ -34,32 +35,32 @@ struct SnapshotsView: View {
             }
             VStack(alignment: .leading, spacing: RouteKitSpacing.md) {
                 if let selected {
-                    Text("快照对比：\(selected.serviceName)").font(.title2)
-                    Text("写前 beforeSystemRoutes").font(.headline)
+                    Text(Strings.snapshotCompareTitle(selected.serviceName)).font(.title2)
+                    Text(Strings.snapshotBeforeRoutes).font(.headline)
                     routeList(selected.beforeSystemRoutes)
-                    Text("当前系统永久路由").font(.headline)
+                    Text(Strings.currentPersistentRoutes).font(.headline)
                     routeList(compare?.currentSystemRoutes ?? [])
                     if let diff = compare?.diff {
-                        Text("差异").font(.headline)
-                        if !diff.added.isEmpty { Text("当前多出 \(format(diff.added))").font(RouteKitTypography.mono) }
-                        if !diff.removed.isEmpty { Text("当前缺少 \(format(diff.removed))").font(RouteKitTypography.mono) }
+                        Text(Strings.diff).font(.headline)
+                        if !diff.added.isEmpty { Text(Strings.currentlyExtra(format(diff.added))).font(RouteKitTypography.mono) }
+                        if !diff.removed.isEmpty { Text(Strings.currentlyMissing(format(diff.removed))).font(RouteKitTypography.mono) }
                         if !diff.modified.isEmpty {
-                            Text("网关变化 \(format(diff.modified))").font(RouteKitTypography.mono)
+                            Text(Strings.gatewayChanged(format(diff.modified))).font(RouteKitTypography.mono)
                         }
                     } else if compare != nil {
-                        Text("当前系统路由与快照写前集合一致")
+                        Text(Strings.snapshotMatches)
                     }
                 } else {
-                    EmptyStateView(text: "选择一份快照以对比当前系统路由")
+                    EmptyStateView(text: Strings.selectSnapshotToCompare)
                 }
                 Divider()
-                Text("审计日志").font(.headline)
+                Text(Strings.auditLog).font(.headline)
                 List(model.audit) { entry in
                     VStack(alignment: .leading) {
                         Text("\(entry.timestamp) \(entry.operation) \(entry.outcome.rawValue)")
                         if let service = entry.serviceName { Text(service).font(.caption) }
                         if let err = entry.errorSummary {
-                            Text(err).font(.caption).foregroundStyle(RouteKitColor.orphanedService)
+                            Text(Strings.localizedCoreMessage(err)).font(.caption).foregroundStyle(RouteKitColor.orphanedService)
                         }
                     }
                 }
@@ -71,7 +72,7 @@ struct SnapshotsView: View {
     private func routeList(_ routes: [SystemPersistentRoute]) -> some View {
         VStack(alignment: .leading) {
             if routes.isEmpty {
-                Text("（空）").foregroundStyle(.secondary)
+                Text(Strings.emptyParen).foregroundStyle(.secondary)
             } else {
                 ForEach(Array(routes.enumerated()), id: \.offset) { _, route in
                     Text("\(route.network.dotted)/\(route.prefixLength) -> \(route.gateway.dotted)")

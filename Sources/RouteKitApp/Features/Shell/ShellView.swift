@@ -6,6 +6,7 @@ struct ShellView: View {
     @Bindable var model: AppModel
 
     var body: some View {
+        let _ = model.language
         NavigationSplitView {
             List(SidebarItem.allCases, selection: $model.selection) { item in
                 Label(item.title, systemImage: item.symbol)

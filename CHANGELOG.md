@@ -11,3 +11,4 @@
 - 品牌图标替换为浅色 / 深色成套资源；设置支持浅色、深色、跟随系统，默认跟随系统
 - Release 打包生成可拖放到「应用程序」的安装 DMG，并由 tag workflow 发布到 GitHub Release
 - 平台版本号收口到仓库根目录 `VERSION`，可用 `./scripts/bump-version.sh` 一键同步 DMG 文件名、`Info.plist` 与导出 `appVersion`
+- 设置支持中文 / English 切换，未选择时默认英文，选择写入本地偏好

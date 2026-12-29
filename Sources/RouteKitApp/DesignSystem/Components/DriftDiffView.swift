@@ -7,22 +7,22 @@ struct DriftDiffView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: RouteKitSpacing.md) {
-            Text("检测到外部漂移，已在授权前拦截").font(.title2)
+            Text(Strings.driftInterceptTitle).font(.title2)
             ForEach(diffs, id: \.serviceName) { diff in
                 VStack(alignment: .leading) {
                     Text(diff.serviceName).font(.headline)
                     if !diff.added.isEmpty {
-                        Text("新增：\(describe(diff.added))").font(RouteKitTypography.mono)
+                        Text(Strings.driftAdded(describe(diff.added))).font(RouteKitTypography.mono)
                     }
                     if !diff.removed.isEmpty {
-                        Text("删除：\(describe(diff.removed))").font(RouteKitTypography.mono)
+                        Text(Strings.driftRemoved(describe(diff.removed))).font(RouteKitTypography.mono)
                     }
                     if !diff.modified.isEmpty {
-                        Text("修改：\(describe(diff.modified))").font(RouteKitTypography.mono)
+                        Text(Strings.driftModified(describe(diff.modified))).font(RouteKitTypography.mono)
                     }
                 }
             }
-            Button("刷新并保留外部路由", action: onRefresh)
+            Button(Strings.refreshKeepExternal, action: onRefresh)
         }
         .padding(RouteKitSpacing.xl)
         .frame(minWidth: 420)

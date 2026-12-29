@@ -66,7 +66,7 @@ command -v plutil codesign
 
 1. `swift build -Xswiftc -warnings-as-errors`
 2. `scripts/check-boundaries.sh`：模块依赖白名单，以及 Domain / App 层禁止跨层与裸系统调用
-3. `scripts/check-design-guardrails.sh`：UI 禁止裸色值与裸子进程
+3. `scripts/check-design-guardrails.sh`：UI 禁止裸色值、裸子进程，以及 `Strings.swift` 之外的硬编码中文文案
 4. `swift test -Xswiftc -warnings-as-errors`
 5. 若已安装：`swift-format`、`SwiftLint`（报告问题但不阻断）。`swift-format` 使用仓库根目录 `.swift-format`，`SwiftLint` 使用 `.swiftlint.yml`
 

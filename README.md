@@ -36,7 +36,7 @@ RouteKit is a native macOS app for people who keep more than one network path on
 
 Read-only views run without administrator approval. A system write happens after you stage changes and click Apply. RouteKit then re-reads the affected services, stops if the system state drifted, saves a per-service snapshot, and asks for one native authorization. After you quit or uninstall the app, routes already written to macOS stay in place.
 
-The interface is Simplified Chinese. RouteKit runs as a local app and asks for authorization only when a write needs it.
+The interface defaults to English and can be switched to Simplified Chinese in Settings. RouteKit runs as a local app and asks for authorization only when a write needs it.
 
 ## What it does
 

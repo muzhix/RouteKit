@@ -7,6 +7,7 @@ struct SettingsView: View {
     @State private var copiedPath = false
 
     var body: some View {
+        let _ = model.language
         GeometryReader { geo in
             let contentWidth = min(
                 RouteKitSettings.contentMaxWidth,
@@ -34,10 +35,35 @@ struct SettingsView: View {
     private var interfaceSection: some View {
         SettingsSection(
             title: Strings.settingsSectionInterface,
-            footer: "\(Strings.appearanceStyleHint)\n\(Strings.menuBarToggleHint)"
+            footer: "\(Strings.languageHint)\n\(Strings.appearanceStyleHint)\n\(Strings.menuBarToggleHint)"
         ) {
             HStack(spacing: RouteKitSpacing.md) {
                 BrandMarkView(size: 36)
+                Text(Strings.languageTitle)
+                Spacer(minLength: RouteKitSpacing.md)
+                Picker(
+                    Strings.languageTitle,
+                    selection: Binding(
+                        get: { model.language },
+                        set: { language in
+                            model.applyLanguage(language)
+                            Task { await savePrefs() }
+                        }
+                    )
+                ) {
+                    Text(Strings.languageChinese).tag(AppLanguage.chinese)
+                    Text(Strings.languageEnglish).tag(AppLanguage.english)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+            }
+            .padding(.horizontal, RouteKitSpacing.md)
+            .padding(.vertical, RouteKitSpacing.sm)
+
+            SettingsDivider()
+
+            HStack(spacing: RouteKitSpacing.md) {
                 Text(Strings.appearanceStyle)
                 Spacer(minLength: RouteKitSpacing.md)
                 Picker(Strings.appearanceStyle, selection: $model.appearanceStyle) {
@@ -153,6 +179,7 @@ struct SettingsView: View {
         prefs.hideNoiseKernelRoutes = model.hideNoise
         prefs.snapshotRetentionCount = model.snapshotRetentionCount
         prefs.appearanceStyle = model.appearanceStyle
+        prefs.language = model.language
         try? await facade.updatePreferences(prefs)
         await model.reload()
     }

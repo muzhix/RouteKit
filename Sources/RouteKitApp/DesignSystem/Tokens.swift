@@ -65,14 +65,14 @@ enum RouteKitTable {
     static let routeServiceIdeal: CGFloat = 64
     static let routeServiceMax: CGFloat = 108
     static let routeGroupMin: CGFloat = 44
-    static let routeGroupIdeal: CGFloat = 48
-    static let routeGroupMax: CGFloat = 80
-    /// 状态列容纳最长徽章「等待接口 / 外部漂移 / 服务缺失 / 系统已有」。
-    static let routeStatusMin: CGFloat = 68
-    static let routeStatusIdeal: CGFloat = 72
-    static let routeStatusMax: CGFloat = 80
-    /// 操作列按最长按钮组合「以系统为准 / 编辑 / 改备注 / 删除」收紧，避免删除后留白。
-    static let routeActionsMin: CGFloat = 192
-    static let routeActionsIdeal: CGFloat = 200
-    static let routeActionsMax: CGFloat = 208
+    static let routeGroupIdeal: CGFloat = 56
+    static let routeGroupMax: CGFloat = 96
+    /// 状态列容纳最长徽章「等待接口 / 外部漂移 / 服务缺失 / 系统已有」及英文 Orphaned / Waiting。
+    static let routeStatusMin: CGFloat = 72
+    static let routeStatusIdeal: CGFloat = 80
+    static let routeStatusMax: CGFloat = 96
+    /// 操作列按最长按钮组合「以系统为准 / 编辑 / 改备注 / 删除」及英文 Use System / Edit / Edit Note / Delete 收紧。
+    static let routeActionsMin: CGFloat = 228
+    static let routeActionsIdeal: CGFloat = 240
+    static let routeActionsMax: CGFloat = 252
 }

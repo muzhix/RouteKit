@@ -36,6 +36,31 @@ struct DomainTests {
         #expect(decoded.appearanceStyle == .dark)
     }
 
+    @Test func languageDefaultsToEnglishWhenMissing() throws {
+        let json = """
+            {"schemaVersion":1,"showMenuBarItem":false,"hideNoiseKernelRoutes":true,"snapshotRetentionCount":50}
+            """
+        let prefs = try JSONDecoder().decode(AppPreferences.self, from: Data(json.utf8))
+        #expect(prefs.language == .english)
+        #expect(AppPreferences().language == .english)
+    }
+
+    @Test func languageInvalidValueDefaultsToEnglish() throws {
+        let json = """
+            {"schemaVersion":1,"showMenuBarItem":false,"hideNoiseKernelRoutes":true,"snapshotRetentionCount":50,"language":"fr"}
+            """
+        let prefs = try JSONDecoder().decode(AppPreferences.self, from: Data(json.utf8))
+        #expect(prefs.language == .english)
+    }
+
+    @Test func languageRoundTrip() throws {
+        var prefs = AppPreferences()
+        prefs.language = .chinese
+        let data = try JSONEncoder().encode(prefs)
+        let decoded = try JSONDecoder().decode(AppPreferences.self, from: data)
+        #expect(decoded.language == .chinese)
+    }
+
     @Test func fakeIP() throws {
         #expect(try IPv4Address("198.18.0.42").isProxyFakeIP)
         let other = try IPv4Address("198.20.0.1")

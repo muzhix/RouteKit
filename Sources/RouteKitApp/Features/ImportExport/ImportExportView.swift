@@ -12,15 +12,16 @@ struct ImportExportView: View {
     @State private var preview: ImportDiffPreview?
 
     var body: some View {
+        let _ = model.language
         VStack(alignment: .leading, spacing: RouteKitSpacing.md) {
-            Text("JSON 导入导出").font(.title2)
+            Text(Strings.importExportTitle).font(.title2)
             HStack {
                 Button(Strings.exportJSON) { exportNow() }
-                Button("选择导入文件") { pickImport() }
+                Button(Strings.pickImportFile) { pickImport() }
             }
             if let preview {
                 if !preview.missingServices.isEmpty {
-                    Text("缺失服务必须映射到本机已有服务：")
+                    Text(Strings.missingServiceMustMap)
                     ForEach(preview.missingServices, id: \.self) { name in
                         HStack {
                             Picker(
@@ -34,11 +35,11 @@ struct ImportExportView: View {
                                     }
                                 )
                             ) {
-                                Text("请选择").tag("")
+                                Text(Strings.pleaseSelect).tag("")
                                 ForEach(model.services) { Text($0.serviceName).tag($0.serviceName) }
                             }
                             Toggle(
-                                "跳过",
+                                Strings.skip,
                                 isOn: Binding(
                                     get: { skipped.contains(name) },
                                     set: { on in
@@ -54,14 +55,14 @@ struct ImportExportView: View {
                         }
                     }
                 }
-                previewSection("新增", preview.added)
-                previewSection("变更", preview.changed)
-                previewSection("未变化", preview.unchanged)
+                previewSection(Strings.importAdded, preview.added)
+                previewSection(Strings.importChanged, preview.changed)
+                previewSection(Strings.importUnchanged, preview.unchanged)
             }
             HStack {
                 Button(Strings.cancel) { dismiss() }
                 Spacer()
-                Button("确认导入为禁用") {
+                Button(Strings.confirmImportDisabled) {
                     Task { await confirmImport() }
                 }
                 .disabled(!canImport)
@@ -78,13 +79,19 @@ struct ImportExportView: View {
 
     private func previewSection(_ title: String, _ rows: [ImportRoutePreview]) -> some View {
         VStack(alignment: .leading, spacing: RouteKitSpacing.xs) {
-            Text("\(title)（\(rows.count)）").font(.headline)
+            Text(Strings.importSectionTitle(title, count: rows.count)).font(.headline)
             if rows.isEmpty {
-                Text("无").foregroundStyle(.secondary)
+                Text(Strings.none).foregroundStyle(.secondary)
             } else {
                 ForEach(rows) { row in
                     Text(
-                        "\(row.incoming.name) \(row.incoming.spec.network.dotted)/\(row.incoming.spec.prefixLength) 网关 \(row.incoming.spec.gateway.dotted) → \(row.mappedServiceName)\(row.missingService ? "（待映射）" : "")"
+                        Strings.importPreviewRow(
+                            name: row.incoming.name,
+                            cidr: "\(row.incoming.spec.network.dotted)/\(row.incoming.spec.prefixLength)",
+                            gateway: row.incoming.spec.gateway.dotted,
+                            service: row.mappedServiceName,
+                            missing: row.missingService
+                        )
                     )
                     .font(RouteKitTypography.mono)
                 }

@@ -96,20 +96,20 @@ public enum RouteValidator {
                 if let mask = IPv4Address.parse(maskText), let p = try? CIDRBlock.prefixLength(fromSubnetMask: mask) {
                     prefix = p
                 } else {
-                    issues.append(.init(code: "RK_VALID_INVALID_IPV4", severity: .error, message: "子网掩码不合法"))
+                    issues.append(.init(code: "RK_VALID_INVALID_MASK", severity: .error, message: "子网掩码不合法"))
                     return ValidationResult(normalizedSpec: nil, issues: issues, conflictingEnabledRouteId: nil)
                 }
             } else if let p = UInt8(maskText), p <= 32 {
                 prefix = p
             } else {
-                issues.append(.init(code: "RK_VALID_INVALID_IPV4", severity: .error, message: "前缀长度不合法"))
+                issues.append(.init(code: "RK_VALID_INVALID_PREFIX", severity: .error, message: "前缀长度不合法"))
                 return ValidationResult(normalizedSpec: nil, issues: issues, conflictingEnabledRouteId: nil)
             }
         }
 
         let normalized = try? CIDRBlock.normalize(address: address, prefixLength: prefix)
         guard let normalized else {
-            issues.append(.init(code: "RK_VALID_INVALID_IPV4", severity: .error, message: "无法规范化网段"))
+            issues.append(.init(code: "RK_VALID_NORMALIZE_FAILED", severity: .error, message: "无法规范化网段"))
             return ValidationResult(normalizedSpec: nil, issues: issues, conflictingEnabledRouteId: nil)
         }
         if normalized.hadHostBits {
@@ -155,7 +155,8 @@ public enum RouteValidator {
                     issues.append(
                         .init(
                             code: "RK_VALID_OVERLAP", severity: .warning,
-                            message: "与已启用路由 \(route.spec.network.dotted)/\(route.spec.prefixLength) 重叠，最长前缀优先"))
+                            message: "与已启用路由 \(route.spec.network.dotted)/\(route.spec.prefixLength) 重叠，最长前缀优先",
+                            suggestedNetwork: "\(route.spec.network.dotted)/\(route.spec.prefixLength)"))
                 }
             }
         }

@@ -63,5 +63,10 @@ let package = Package(
             dependencies: ["RouteKitCore", "RouteKitDomain", "RouteKitStorage", "RouteKitSystem"],
             swiftSettings: strict
         ),
+        .testTarget(
+            name: "RouteKitAppTests",
+            dependencies: ["RouteKitApp", "RouteKitDomain"],
+            swiftSettings: strict
+        ),
     ]
 )

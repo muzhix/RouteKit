@@ -106,25 +106,33 @@ public enum AppearanceStyle: String, Sendable, Codable, Equatable, CaseIterable,
     case dark
 }
 
+public enum AppLanguage: String, Sendable, Codable, Equatable, CaseIterable, Hashable {
+    case english
+    case chinese
+}
+
 public struct AppPreferences: Hashable, Sendable, Codable, Equatable {
     public var schemaVersion: Int
     public var showMenuBarItem: Bool
     public var hideNoiseKernelRoutes: Bool
     public var snapshotRetentionCount: Int
     public var appearanceStyle: AppearanceStyle
+    public var language: AppLanguage
 
     public init(
         schemaVersion: Int = 1,
         showMenuBarItem: Bool = false,
         hideNoiseKernelRoutes: Bool = true,
         snapshotRetentionCount: Int = 50,
-        appearanceStyle: AppearanceStyle = .system
+        appearanceStyle: AppearanceStyle = .system,
+        language: AppLanguage = .english
     ) {
         self.schemaVersion = schemaVersion
         self.showMenuBarItem = showMenuBarItem
         self.hideNoiseKernelRoutes = hideNoiseKernelRoutes
         self.snapshotRetentionCount = snapshotRetentionCount
         self.appearanceStyle = appearanceStyle
+        self.language = language
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -133,6 +141,7 @@ public struct AppPreferences: Hashable, Sendable, Codable, Equatable {
         case hideNoiseKernelRoutes
         case snapshotRetentionCount
         case appearanceStyle
+        case language
     }
 
     public init(from decoder: Decoder) throws {
@@ -148,6 +157,13 @@ public struct AppPreferences: Hashable, Sendable, Codable, Equatable {
         } else {
             appearanceStyle = .system
         }
+        if let raw = try container.decodeIfPresent(String.self, forKey: .language),
+            let language = AppLanguage(rawValue: raw)
+        {
+            self.language = language
+        } else {
+            language = .english
+        }
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -157,6 +173,7 @@ public struct AppPreferences: Hashable, Sendable, Codable, Equatable {
         try container.encode(hideNoiseKernelRoutes, forKey: .hideNoiseKernelRoutes)
         try container.encode(snapshotRetentionCount, forKey: .snapshotRetentionCount)
         try container.encode(appearanceStyle, forKey: .appearanceStyle)
+        try container.encode(language, forKey: .language)
     }
 }
 

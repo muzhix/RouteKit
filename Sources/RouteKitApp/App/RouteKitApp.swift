@@ -28,6 +28,7 @@ struct RouteKitAppMain: App {
             MenuBarExtra(isInserted: $model.showMenuBar) {
                 MenuBarPanel(model: model)
                     .preferredColorScheme(model.appearanceStyle.preferredColorScheme)
+                    .id(model.language)
             } label: {
                 MenuBarBrandLabel()
             }
@@ -35,6 +36,7 @@ struct RouteKitAppMain: App {
             MenuBarExtra(isInserted: $model.showMenuBar) {
                 MenuBarPanel(model: model)
                     .preferredColorScheme(model.appearanceStyle.preferredColorScheme)
+                    .id(model.language)
             } label: {
                 MenuBarBrandLabel()
             }
@@ -42,7 +44,8 @@ struct RouteKitAppMain: App {
     }
 
     private var windowTitle: String {
-        model.stubMode ? "\(Strings.appName) \(Strings.stubBadge)" : Strings.appName
+        _ = model.language
+        return model.stubMode ? "\(Strings.appName) \(Strings.stubBadge)" : Strings.appName
     }
 }
 
@@ -62,6 +65,7 @@ final class AppModel {
     var hideNoise = true
     var snapshotRetentionCount = 50
     var appearanceStyle: AppearanceStyle = .system
+    var language: AppLanguage = .english
     var selection: SidebarItem = .staticRoutes
     var diagnostic: RouteDiagnosticResult?
     var snapshots: [ConfigSnapshot] = []
@@ -102,11 +106,23 @@ final class AppModel {
         hideNoise = config.preferences.hideNoiseKernelRoutes
         snapshotRetentionCount = config.preferences.snapshotRetentionCount
         appearanceStyle = config.preferences.appearanceStyle
+        applyLanguage(config.preferences.language)
         AppearanceController.apply(appearanceStyle)
         groups = config.groups
         dataDir = await facade.dataDirectoryPath()
         snapshots = (try? await facade.listSnapshots(serviceName: nil)) ?? []
         audit = (try? await facade.listAudit(limit: 100)) ?? []
+        if needsConfigRecovery, let path = await facade.corruptedBackupPath {
+            warning = Strings.configCorruptedWarning(path)
+        }
+        if let lastError, lastError.hasPrefix("RK_") == false {
+            self.lastError = Strings.localizedCoreMessage(lastError)
+        }
+    }
+
+    func applyLanguage(_ language: AppLanguage) {
+        self.language = language
+        Strings.language = language
     }
 
     func applyPending() async {

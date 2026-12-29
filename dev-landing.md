@@ -92,7 +92,7 @@ flowchart LR
 | UI 框架 | **SwiftUI**（macOS 14+ 原生组件） | 声明式开发效率高，原生契合 macOS `NavigationSplitView`、`Table`、表单 Sheet 与 `MenuBarExtra` |
 | AppKit 轻桥接 | **AppKit（最小化封装）** | 仅用于 SwiftUI 缺失的 3 项系统级能力：退出/关窗前拦截未应用变更（`NSApplicationDelegate`）、菜单栏开关动态切换 `NSApp.setActivationPolicy`、文件导入导出面板细粒度控制 |
 | 图标与静态资产 | **SF Symbols + `sips`/`iconutil` 生成 `.icns`** | UI 图标全面采用 macOS 原生 SF Symbols（零位图、天然适配深浅色与菜单栏模板图标）；应用图标由 `scripts/package-app.sh` 用系统内置 `sips` + `iconutil` 从源 PNG 生成 `.icns`，**零 `.xcassets` / `actool` / `Xcode.app` 依赖**（同时兼容随时用 Xcode.app 打开 `Package.swift` 调试） |
-| 界面语言与文案 | **V1 简体中文单语 + 集中文案表（`Strings.swift`）** | 界面文案与 `RouteKitError` 错误码解耦，全部收口在 `RouteKitApp` 的轻量结构化常量表中，零 `.xcstrings` 构建复杂度且便于未来低成本扩展英文开源版 |
+| 界面语言与文案 | **中/英双语 + 集中文案表（`Strings.swift`）** | 界面文案与 `RouteKitError` 错误码解耦，全部收口在 `RouteKitApp` 的轻量结构化常量表中；设置可切换中文 / English，未选择时默认英文，零 `.xcstrings` 构建复杂度 |
 | 设计系统 | 根目录 **`DESIGN.md`** + `DesignSystem` 组件目录 | 统一语义色板、状态徽章（`active`/`configured_inactive`/`drifted`/`orphaned_service`）与紧凑桌面排版规范 |
 
 ### 2.4 系统交互、本地存储与安全能力
@@ -317,7 +317,7 @@ Sources/RouteKitApp/
 │   ├── AppContainer.swift               # 调用 RouteKitCore.ProductionBootstrap 装配真实服务
 │   └── DebugStubContainer.swift         # #if DEBUG 限定：--stub 模式装配可控场景 Stub（Release 物理剔除）
 ├── Resources/
-│   └── Strings.swift                    # V1 简体中文统一文案表与 RouteKitError 展示映射（为英文版留口）
+│   └── Strings.swift                    # 中/英统一文案表与 RouteKitError 展示映射
 ├── DesignSystem/                        # 严格落地 DESIGN.md（语义色板、SF Symbols 规范、通用徽章与卡片）
 │   ├── Tokens.swift                     # RouteKitColor / RouteKitSpacing / RouteKitTypography
 │   └── Components/                      # RouteStatusBadge, DriftDiffView, EmptyStateView, PendingBanner

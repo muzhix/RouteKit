@@ -7,6 +7,7 @@ struct PendingChangesView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
+        let _ = model.language
         VStack(alignment: .leading, spacing: 0) {
             header
             Divider()
@@ -165,9 +166,9 @@ struct PendingChangesView: View {
             ForEach(report.services, id: \.serviceName) { item in
                 HStack {
                     Text(item.serviceName)
-                    Text(item.succeeded ? "成功" : "失败")
+                    Text(item.succeeded ? Strings.succeeded : Strings.failed)
                         .foregroundStyle(item.succeeded ? RouteKitColor.active : RouteKitColor.orphanedService)
-                    if let message = item.message { Text(message).font(.caption) }
+                    if let message = item.message { Text(Strings.applyServiceMessage(message)).font(.caption) }
                     Spacer()
                     if !item.succeeded, let snapshotId = item.snapshotId {
                         Button(Strings.pendingRollbackService) {

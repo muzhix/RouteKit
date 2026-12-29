@@ -64,5 +64,16 @@ struct StorageTests {
         #expect(config.schemaVersion == 1)
         #expect(config.routes.first?.spec.network.dotted == "172.18.0.0")
         #expect(config.preferences.appearanceStyle == .system)
+        #expect(config.preferences.language == .english)
+    }
+
+    @Test func languagePreferencePersists() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("rk-lang-\(UUID().uuidString)")
+        let store = FileLocalStore(rootDirectory: root)
+        var config = LocalConfig()
+        config.preferences.language = .chinese
+        try await store.saveConfig(config)
+        let loaded = try await store.loadConfig()
+        #expect(loaded.preferences.language == .chinese)
     }
 }

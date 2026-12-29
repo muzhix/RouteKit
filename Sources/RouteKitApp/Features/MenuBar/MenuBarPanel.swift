@@ -6,10 +6,11 @@ struct MenuBarPanel: View {
     @State private var lookup = ""
 
     var body: some View {
+        let _ = model.language
         VStack(alignment: .leading, spacing: RouteKitSpacing.sm) {
             if model.hasPending {
-                Text("存在未应用变更，请回到主窗口处理")
-                Button("打开主窗口") {
+                Text(Strings.menuBarPendingHint)
+                Button(Strings.openMainWindow) {
                     model.showPendingPreview = true
                     NSApp.activate(ignoringOtherApps: true)
                     NSApp.windows.first { $0.isVisible || $0.contentView != nil }?.makeKeyAndOrderFront(nil)
@@ -43,8 +44,8 @@ struct MenuBarPanel: View {
                 }
             }
             Divider()
-            TextField("快速查表", text: $lookup)
-            Button("诊断") {
+            TextField(Strings.quickLookup, text: $lookup)
+            Button(Strings.diagnose) {
                 Task { model.diagnostic = await model.facade?.resolveAndLookup(lookup) }
             }
         }

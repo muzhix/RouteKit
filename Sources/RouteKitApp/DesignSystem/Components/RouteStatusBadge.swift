@@ -33,7 +33,7 @@ struct PendingBanner: View {
         HStack {
             Text(Strings.pendingBanner)
             Spacer()
-            Button("查看差异", action: onPreview)
+            Button(Strings.viewDiff, action: onPreview)
             Button(Strings.discardChanges, action: onDiscard)
             Button(Strings.applyChanges, action: onApply)
                 .keyboardShortcut(.defaultAction)
@@ -52,8 +52,8 @@ struct ConfigRecoveryBanner: View {
         VStack(alignment: .leading, spacing: RouteKitSpacing.sm) {
             Text(message)
             HStack {
-                Button("从最近一份校验通过的快照恢复本地元数据", action: onRestore)
-                Button("以空白元数据重新初始化", action: onReinitialize)
+                Button(Strings.restoreFromSnapshot, action: onRestore)
+                Button(Strings.reinitializeEmpty, action: onReinitialize)
             }
         }
         .padding(RouteKitSpacing.md)
